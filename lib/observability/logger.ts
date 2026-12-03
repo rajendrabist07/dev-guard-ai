@@ -99,7 +99,11 @@ function appendToBuffer(entry: StructuredLogEntry) {
 async function persistLogToDatabase(entry: StructuredLogEntry) {
   try {
     // Only attempt if supabase environment variables exist
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const hasUrl = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL);
+    const hasAdminKey = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY
+    );
+    if (hasUrl && hasAdminKey) {
       const { getSupabaseAdmin } = await import('@/lib/db/supabase');
       const admin = getSupabaseAdmin();
       if (admin) {
@@ -121,7 +125,11 @@ async function persistLogToDatabase(entry: StructuredLogEntry) {
  */
 export async function fetchStructuredLogs(limit = 50): Promise<StructuredLogEntry[]> {
   try {
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const hasUrl = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL);
+    const hasAdminKey = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY
+    );
+    if (hasUrl && hasAdminKey) {
       const { getSupabaseAdmin } = await import('@/lib/db/supabase');
       const admin = getSupabaseAdmin();
       if (admin) {

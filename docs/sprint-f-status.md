@@ -54,7 +54,7 @@ Date: 2026-08-14
 
 ## Required Next Actions
 
-1. Run `db/schema.sql` in the Supabase SQL editor for `https://vdwyrpbhetanbfrmdmvw.supabase.co`.
+1. Run `db/schema.sql` in the Supabase SQL editor for `https://<your-project-ref>.supabase.co`.
 2. Create the GitHub App and set these env vars in Vercel:
    - `GITHUB_APP_ID`
    - `GITHUB_APP_PRIVATE_KEY`

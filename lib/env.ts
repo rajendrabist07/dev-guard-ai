@@ -5,6 +5,7 @@ const FORBIDDEN_CLIENT_SECRETS = [
   'NEXT_PUBLIC_GEMINI_API_KEY',
   'NEXT_PUBLIC_SUPABASE_SERVICE_KEY',
   'NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY',
+  'NEXT_PUBLIC_SUPABASE_SECRET_KEY',
   'NEXT_PUBLIC_GITHUB_APP_PRIVATE_KEY',
   'NEXT_PUBLIC_GITHUB_PRIVATE_KEY',
   'NEXT_PUBLIC_GITHUB_WEBHOOK_SECRET',
@@ -25,13 +26,16 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
 
-  // Supabase (Server-Only & Client-Safe)
+  // Supabase (Server-Only & Client-Safe, supporting both legacy anon/service_role and sb_publishable_/sb_secret_)
   SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   SUPABASE_ANON_KEY: z.string().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
+  SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
   SUPABASE_SERVICE_KEY: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  SUPABASE_SECRET_KEY: z.string().optional(),
 
   // GitHub App / Integration (Server-Only)
   GITHUB_APP_ID: z.string().optional(),
