@@ -14,10 +14,10 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
 
     // Check title and branding
     await expect(page).toHaveTitle(/DevGuard AI/i);
-    await expect(page.getByRole('heading', { name: /Autonomous PR Security Reviews/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /PR Security Reviews Backed by Deterministic Evidence/i })).toBeVisible();
 
-    // Verify Primary CTA is "Try it live"
-    const tryLiveBtn = page.getByRole('link', { name: /try it live/i }).first();
+    // Verify Primary CTA is "Open /try Workbench"
+    const tryLiveBtn = page.getByRole('link', { name: /open \/try workbench/i }).first();
     await expect(tryLiveBtn).toBeVisible();
 
     // Verify Secondary CTA is "Install GitHub App"
@@ -25,14 +25,14 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
     await expect(installBtn).toBeVisible();
 
     // Verify Hero realistic PR comment preview
-    await expect(page.getByText(/DevGuard AI — Autonomous Security Review Agent/i)).toBeVisible();
+    await expect(page.getByText(/DevGuard Check Run & Review Comment/i)).toBeVisible();
   });
 
   test('navigates from landing to /try playground and runs sample code review', async ({ page }) => {
     await page.goto('/');
 
     // Click primary CTA
-    const tryLiveBtn = page.getByRole('link', { name: /try it live/i }).first();
+    const tryLiveBtn = page.getByRole('link', { name: /open \/try workbench/i }).first();
     await tryLiveBtn.click();
     await expect(page).toHaveURL(/\/try/);
 

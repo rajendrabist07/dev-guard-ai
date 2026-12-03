@@ -12,6 +12,10 @@ export interface ReviewJobPayload {
   prAuthor: string;
   correlationId: string;
   attempt?: number;
+  baseRef?: string;
+  defaultBranch?: string;
+  chunkIndex?: number;
+  chunkFiles?: string[];
 }
 
 function getAppBaseUrl(): string {
@@ -60,6 +64,10 @@ export async function enqueueReviewJob(payload: ReviewJobPayload): Promise<{
   const client = new Client({ token });
   const workerUrl = `${baseUrl}/api/jobs/review-worker`;
   const deadLetterUrl = `${baseUrl}/api/jobs/dead-letter`;
+  const deduplicationId =
+    payload.chunkIndex !== undefined
+      ? `${payload.reviewRunId}-chunk-${payload.chunkIndex}`
+      : payload.reviewRunId;
 
   try {
     const result = await qstashCircuitBreaker.execute(async () => {
@@ -69,6 +77,12 @@ export async function enqueueReviewJob(payload: ReviewJobPayload): Promise<{
         retries: 3,
         backoff: { type: 'exponential', factor: 2 },
         callback: deadLetterUrl,
+        deduplicationId,
+        flowControl: {
+          key: `inst-${payload.installationId}`,
+          parallelism: 2,
+          rate: 10,
+        },
         headers: {
           'x-correlation-id': payload.correlationId,
           'Content-Type': 'application/json',
@@ -141,6 +155,36 @@ export async function verifyQStashSignature(
     });
     return false;
   }
+}
+
+export async function enqueueReviewChunkJob(
+  payload: ReviewJobPayload & { chunkIndex: number; chunkFiles: string[] }
+) {
+  return enqueueReviewJob(payload);
+}
+
+/**
+ * Registers (idempotently) the 5-minute QStash schedule calling /api/cron/watchdog.
+ */
+export async function ensureWatchdogQStashSchedule(): Promise<{
+  scheduled: boolean;
+  scheduleId?: string;
+  reason?: string;
+}> {
+  const token = process.env.QSTASH_TOKEN;
+  if (!token) {
+    return { scheduled: false, reason: 'QSTASH_TOKEN not configured' };
+  }
+  const baseUrl = getAppBaseUrl();
+  const destination = `${baseUrl}/api/cron/watchdog`;
+  const client = new Client({ token });
+
+  const result = await client.schedules.create({
+    destination,
+    cron: '*/5 * * * *',
+    scheduleId: 'devguard-watchdog-5m',
+  });
+  return { scheduled: true, scheduleId: result.scheduleId };
 }
 
 async function triggerDirectWorkerExecution(payload: ReviewJobPayload): Promise<void> {

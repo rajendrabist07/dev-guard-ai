@@ -9,6 +9,10 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
   });
 }
 
+export function getRedisClient(): Redis | null {
+  return redisClient;
+}
+
 export function setRedisClientForTesting(client: Redis | null): void {
   redisClient = client;
 }

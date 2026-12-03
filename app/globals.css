@@ -2,43 +2,48 @@
 
 @layer base {
   :root {
-    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    /* Semantic Color Tokens (WCAG AA Compliant on dark background) */
-    --bg-canvas: #090d16;
-    --bg-surface-1: #0f172a;
-    --bg-surface-2: #1e293b;
-    --bg-surface-3: #273549;
+    /* Neutral Near-Black Surface Hierarchy (2-3% lightness steps, no blue-slate) */
+    --bg-canvas: #09090b;
+    --bg-surface-1: #111114;
+    --bg-surface-2: #18181c;
+    --bg-surface-3: #202026;
 
-    --border-subtle: #1e293b;
-    --border-default: #334155;
-    --border-high: #475569;
+    /* 1px Borders */
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-default: rgba(255, 255, 255, 0.12);
+    --border-high: rgba(255, 255, 255, 0.20);
 
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
+    /* Text Hierarchy */
+    --text-primary: #fafafa;
+    --text-secondary: #d4d4d8;
+    --text-muted: #a1a1aa;
 
-    --accent-emerald: #10b981;
-    --accent-emerald-text: #34d399;
-    --accent-emerald-muted: rgba(16, 185, 129, 0.15);
+    /* Brand Accent (Indigo — distinct from semantic pass green) */
+    --accent-brand: #6366f1;
+    --accent-brand-text: #818cf8;
+    --accent-brand-hover: #4f46e5;
+    --accent-brand-muted: rgba(99, 102, 241, 0.14);
 
+    /* Semantic Severity Palette (separate token set) */
     --severity-critical: #f43f5e;
     --severity-warning: #f59e0b;
     --severity-info: #38bdf8;
-    --severity-success: #10b981;
+    --severity-pass: #22c55e;
 
     /* 8pt Grid Spacing Tokens */
-    --space-1: 0.25rem; /* 4px */
-    --space-2: 0.5rem;  /* 8px */
-    --space-3: 0.75rem; /* 12px */
-    --space-4: 1rem;    /* 16px */
-    --space-5: 1.25rem; /* 20px */
-    --space-6: 1.5rem;  /* 24px */
-    --space-8: 2rem;    /* 32px */
-    --space-10: 2.5rem; /* 40px */
-    --space-12: 3rem;   /* 48px */
-    --space-16: 4rem;   /* 64px */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
 
     /* Radius */
     --radius-sm: 6px;
@@ -47,11 +52,10 @@
     --radius-xl: 20px;
     --radius-full: 9999px;
 
-    /* Shadows */
-    --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-elevation: 0 8px 30px rgba(0, 0, 0, 0.6);
-    --shadow-emerald: 0 0 25px -5px rgba(16, 185, 129, 0.25);
-    --shadow-focus: 0 0 0 3px rgba(16, 185, 129, 0.4);
+    /* Shadows (flat border-driven elevation, no colored glows) */
+    --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-elevation: 0 8px 24px rgba(0, 0, 0, 0.6);
+    --shadow-focus: 0 0 0 2px rgba(129, 140, 248, 0.6);
   }
 
   body {
@@ -67,8 +71,18 @@
 
 /* Accessibility: Visible Focus Rings */
 :focus-visible {
-  outline: 2px solid var(--accent-emerald-text) !important;
+  outline: 2px solid var(--accent-brand-text) !important;
   outline-offset: 2px !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero-only subtle dot/grid texture (~4% opacity) */
+.hero-grid-texture {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Accessibility: Touch target enforcement utility */
@@ -84,7 +98,7 @@
   left: 1rem;
   z-index: 100;
   padding: 0.75rem 1.5rem;
-  background-color: var(--accent-emerald);
+  background-color: var(--accent-brand);
   color: #ffffff;
   font-weight: 700;
   border-radius: var(--radius-md);
@@ -108,18 +122,15 @@
   }
 }
 
-/* Glass and Glow Utilities */
+/* Surface Cards (1px border, no glow) */
 .glass-card {
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-default);
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-subtle);
 }
 
 .glass-card-hover {
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease;
 }
-
 .glass-card-hover:hover {
-  border-color: var(--border-high);
-  transform: translateY(-2px);
+  border-color: var(--border-default);
 }

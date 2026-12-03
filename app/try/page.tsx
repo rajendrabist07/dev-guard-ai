@@ -30,6 +30,7 @@ import {
 import { AgentTraceStep, Finding, Severity, TryRun } from '@/lib/db/types';
 import ExportReportMenu from '@/components/ExportReportMenu';
 import ModelTransparencyPanel from '@/components/ModelTransparencyPanel';
+import generatedScenariosData from '@/lib/landing/scenarios.generated.json';
 
 interface SampleFixture {
   id: string;
@@ -149,7 +150,7 @@ export default function TryPage() {
   const [shareCopied, setShareCopied] = useState(false);
   const [historyCopiedId, setHistoryCopiedId] = useState<string | null>(null);
 
-  // Initialize session ID from localStorage on mount
+  // Initialize session ID from localStorage on mount & handle ?scenario= deep link
   useEffect(() => {
     let sid = '';
     if (typeof window !== 'undefined') {
@@ -159,6 +160,18 @@ export default function TryPage() {
         localStorage.setItem('devguard_try_session_id', sid);
       }
       setSessionId(sid);
+
+      const params = new URLSearchParams(window.location.search);
+      const scenarioId = params.get('scenario');
+      if (scenarioId) {
+        const matched = generatedScenariosData.scenarios.find((s) => s.id === scenarioId);
+        if (matched) {
+          setActiveMode('custom');
+          setCustomTitle(matched.prTitle);
+          setCustomAuthor(matched.prAuthor);
+          setCustomDiff(matched.diff);
+        }
+      }
     }
   }, []);
 
@@ -336,6 +349,17 @@ export default function TryPage() {
     }
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isLoading && rateLimitCooldown <= 0) {
+        e.preventDefault();
+        void runReview(activeMode === 'sample');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const copyFix = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
@@ -401,15 +425,14 @@ export default function TryPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0b0f19] text-gray-100 selection:bg-emerald-500/30 selection:text-emerald-300">
+    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200">
       <Navbar />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 outline-none">
         {/* Explainer Header */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-gray-900/90 to-gray-900/40 border border-gray-800/90 p-6 sm:p-8">
-          <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none" />
+        <div className="rounded-xl bg-[#111114] border border-white/[0.08] p-6 sm:p-8">
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-3xl">
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold shadow-sm">
                 <Zap className="w-3.5 h-3.5 text-emerald-400" />
@@ -899,14 +922,14 @@ export default function TryPage() {
                         <p className="text-sm text-gray-200 font-medium leading-relaxed">{f.message}</p>
 
                         {f.suggested_fix && (
-                          <div className="mt-3 rounded-lg bg-gray-900 border border-gray-800 p-3.5 space-y-2">
-                            <div className="flex items-center justify-between text-xs text-emerald-400 font-mono font-medium">
+                          <div className="mt-3 rounded-lg bg-[#111114] border border-white/[0.08] p-3.5 space-y-2">
+                            <div className="flex items-center justify-between text-xs text-indigo-300 font-mono font-medium">
                               <span className="flex items-center gap-1.5">
-                                <Code2 className="w-3.5 h-3.5" /> Suggested Code Fix (1-Click Copy):
+                                <Code2 className="w-3.5 h-3.5" /> Vulnerable vs Suggested Patch:
                               </span>
                               <button
                                 onClick={() => copyFix(f.id || `${idx}`, f.suggested_fix!)}
-                                className="flex items-center space-x-1 text-gray-400 hover:text-emerald-300 transition-colors px-2 py-1 rounded bg-black/40 border border-gray-800"
+                                className="flex items-center space-x-1 text-zinc-300 hover:text-white transition-colors px-2 py-1 rounded bg-[#18181c] border border-white/[0.08]"
                               >
                                 {copiedId === (f.id || `${idx}`) ? (
                                   <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -916,8 +939,9 @@ export default function TryPage() {
                                 <span>{copiedId === (f.id || `${idx}`) ? 'Copied' : 'Copy'}</span>
                               </button>
                             </div>
-                            <pre className="text-xs font-mono text-emerald-200 bg-black/70 p-3 rounded-lg overflow-x-auto border border-emerald-950/60">
-                              {f.suggested_fix}
+                            <pre className="text-xs font-mono bg-[#09090b] p-3 rounded-lg overflow-x-auto border border-white/[0.08] space-y-1">
+                              <div className="text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-sm">- {f.file_path}:{f.line} ({f.message})</div>
+                              <div className="text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-sm">+ {f.suggested_fix}</div>
                             </pre>
                           </div>
                         )}

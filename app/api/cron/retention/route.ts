@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { runDataRetentionCleanup } from '@/lib/db/supabase';
 import { logger } from '@/lib/observability/logger';
@@ -14,11 +15,12 @@ function isCronAuthorized(req: NextRequest): boolean {
   }
 
   const authHeader = req.headers.get('authorization');
-  if (authHeader && authHeader === `Bearer ${cronSecret}`) {
-    return true;
-  }
-
-  return false;
+  if (!authHeader) return false;
+  const expected = `Bearer ${cronSecret}`;
+  const a = Buffer.from(authHeader, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 /**

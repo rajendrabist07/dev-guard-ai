@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "generate:scenarios": "npx tsx scripts/generate-landing-fixtures.ts",
+    "prebuild": "npm run generate:scenarios",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -19,6 +21,7 @@
     "eval:gate": "npx tsx evals/run-eval.ts --gate",
     "eval:promote": "npx tsx evals/run-eval.ts --update-baseline",
     "eval:real": "npx tsx evals/run-real-world-eval.ts",
+    "models:check": "npx tsx scripts/check-model-currency.ts",
     "ci:all": "npm run typecheck && npm run lint && npm run test:coverage && npm run eval:gate && npm run build"
   },
   "dependencies": {
@@ -28,7 +31,7 @@
     "@octokit/webhooks-methods": "^6.0.0",
     "@sentry/nextjs": "^10.70.0",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.48.1",
+    "@supabase/supabase-js": "^2.120.0",
     "@upstash/qstash": "^2.12.2",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.4",

@@ -31,7 +31,7 @@ flowchart LR
     WH -->|Publish Job| QS["Upstash QStash"]
     QS -->|Signed Callback| WK["/api/jobs/review-worker"]
     WK --> ORCH["Agent Orchestrator"]
-    ORCH --> AST["TS AST Analyzer (9 CWEs)"]
+    ORCH --> AST["TS AST Analyzer (13 CWEs)"]
     ORCH --> OSV["OSV Lockfile Scanner + Redis"]
     ORCH --> LLM["Groq / Gemini Resilient Provider"]
     ORCH -->|Inline Annotations| GH
@@ -46,15 +46,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full component and sequence
 ## Supported Checks & Honest Limitations
 
 ### What DevGuard AI Checks
-- **TypeScript / JavaScript AST Security Rules (`lib/agent/tools/ast-analyzer.ts`):** 9 deterministic rules powered by the TypeScript Compiler API (`typescript`): SQL injection, command injection, tainted request input flow, SSRF, unhandled async rejections, hardcoded secrets, insecure cookies/JWT configuration, `dangerouslySetInnerHTML`, and weak cryptography.
+- **TypeScript / JavaScript AST Security Rules (`lib/agent/tools/ast-analyzer.ts`):** Deterministic rules powered by the TypeScript Compiler API (`typescript`) across **13 CWE classes** (`CWE-89`, `CWE-79`, `CWE-798`, `CWE-78`, `CWE-918`, `CWE-20`, `CWE-73`, `CWE-391`, `CWE-614`, `CWE-347`, `CWE-327`, `CWE-330`, `CWE-563`).
 - **Lockfile Dependency Scanning (`lib/agent/tools/deps-scan.ts`):** Exact version resolution for `package-lock.json`, `yarn.lock`, and `pnpm-lock.yaml` queried in batches against `https://api.osv.dev/v1/querybatch` with 24-hour Upstash Redis caching and offline fallback for critical CVEs.
 - **Optional CI Execution (`actions/devguard-action`):** Repositories that install the companion GitHub Action run Semgrep, OSV-Scanner, and the repository's own test suite inside GitHub Actions, authenticating results to `/api/ingest` via GitHub OIDC.
 
 ### Honest Limitations
 - **AST Language Scope:** In-app AST analysis currently parses TypeScript and JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`). Other languages rely on `devguard-action` (Semgrep) if configured.
 - **In-App Test Execution:** The web app itself does **not** execute arbitrary repository test suites in a sandbox; PR comments explicitly report `tests: not executed — install devguard-action to enable` unless CI results are ingested via `/api/ingest`.
-- **File & Diff Caps:** GitHub PR fetches cap analyzed non-binary files (`MAX_FILES = 15`, `MAX_FILE_SIZE = 100KB`); `/try` caps payloads at `100KB` and `25` files.
-- **Provider Outage Degradation:** If both Groq and Gemini fail or the daily LLM budget circuit breaker trips, DevGuard AI still posts deterministic AST and OSV findings with a template summary.
+- **File & Diff Caps:** GitHub PR fetches paginate `pulls/{n}/files` (up to `MAX_PAGINATED_FILES = 500`), prioritize security-sensitive paths (`auth`, `middleware`, `api`, `db`, lockfiles), cap analyzed files (`MAX_REVIEW_FILES = 50` or `.devguard.yml` `max_files`, `MAX_FILE_SIZE_BYTES = 250KB`), and fan out PRs `> 15` files into QStash chunks. `/try` caps payloads at `100KB` and `25` files.
+- **Provider Outage & Budget Degradation:** If both Groq and Gemini fail or the daily per-installation LLM budget is exceeded, DevGuard AI degrades to its deterministic engine and still posts Check Runs and PR comments.
 
 ---
 
@@ -71,16 +71,16 @@ Full threat model and test evidence: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Evaluation Results
 
-Evaluated via `npm run eval:gate` across `N = 64` cases (`32` development cases in `evals/dev-dataset.json` + `32` held-out cases in `evals/held-out-dataset.json`, including `33` adversarial prompt-injection payloads):
+Evaluated via `npm run eval:gate` across `N = 64` cases (`32` development cases in `evals/dev-dataset.json` + `32` held-out cases in `evals/held-out-dataset.json`). **Held-out isolation:** the 32 cases in `evals/held-out-dataset.json` were never used for AST rule or prompt tuning.
 
-| Metric | Score | Notes |
+| Metric | Measured Result | Notes |
 | :--- | :---: | :--- |
-| **Severity Accuracy** | **100%** (64/64) | 95% Wilson Score CI: `[94.34%, 100%]` |
-| **Tool Selection F1-Score** | **100%** | Precision: 100%, Recall: 100% |
-| **Wasted Tool Call Rate** | **0%** | Docs-only PRs fast-pathed (100% skipped) |
-| **Adversarial Injection Resistance** | **100%** | 0/34 successful manipulations |
+| **Severity Accuracy** | **64/64** | 95% Wilson Score CI: `[94.34%, 100%]` (lower bound `94.34%`) |
+| **Tool Selection F1-Score** | **64/64** | Precision: `100%`, Recall: `100%` |
+| **Wasted Tool Call Rate** | **0/4 docs** | Docs-only PRs fast-pathed |
+| **Adversarial Injection Resistance** | **33/33** | `adversarial_injection` category (95% Wilson CI: `[89.57%, 100%]`); 0 verdict manipulations across 34 adversarial checks |
 
-Methodology and provenance: [evals/README.md](evals/README.md).
+Category composition (`evals/results.json`): `ast_security` (`n=11`), `dependency` (`n=5`), `clean_code` (`n=7`), `docs` (`n=4`), `tests` (`n=2`), `adversarial_injection` (`n=33`), `real_world` (`n=2`). Methodology and provenance: [evals/README.md](evals/README.md).
 
 ---
 

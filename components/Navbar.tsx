@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  ShieldAlert,
   LayoutDashboard,
   Activity,
   Menu,
@@ -12,10 +11,10 @@ import {
   LogIn,
   LogOut,
   User,
-  Sparkles,
+  Terminal,
+  BookOpen,
 } from 'lucide-react';
-import GithubIcon from '@/components/icons/GithubIcon';
-import { getGitHubAppInstallUrl } from '@/lib/github/config';
+import { BrandMark } from '@/components/BrandMark';
 
 interface AuthUser {
   id: string;
@@ -29,9 +28,9 @@ interface AuthUser {
 
 export default function Navbar() {
   const pathname = usePathname();
-  const installUrl = getGitHubAppInstallUrl();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -45,10 +44,11 @@ export default function Navbar() {
           const data = await res.json();
           if (isMounted && data.isAuthenticated && data.user) {
             setUser(data.user);
+            setIsAdmin(Boolean(data.isAdmin));
           }
         }
       } catch {
-        // Silently fall back to unauthenticated
+        // Unauthenticated fallback
       } finally {
         if (isMounted) setLoadingAuth(false);
       }
@@ -59,7 +59,6 @@ export default function Navbar() {
     };
   }, []);
 
-  // Close profile dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
@@ -70,7 +69,6 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
@@ -86,79 +84,71 @@ export default function Navbar() {
   };
 
   const navLinks = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/observability', label: 'Telemetry', icon: Activity },
+    ...(user ? [{ href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }] : []),
+    ...(isAdmin ? [{ href: '/observability', label: 'Telemetry', icon: Activity }] : []),
+    { href: '/try', label: 'Workbench', icon: Terminal },
+    { href: '/api/docs', label: 'API Docs', icon: BookOpen, external: true },
   ];
 
-  const username = user?.user_metadata?.user_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+  const username =
+    user?.user_metadata?.user_name ||
+    user?.user_metadata?.full_name ||
+    user?.email?.split('@')[0] ||
+    'User';
   const avatarUrl = user?.user_metadata?.avatar_url;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-[#090d16]/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#09090b]/95 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link
           href="/"
-          className="flex items-center space-x-3 group min-h-[44px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-lg"
+          className="flex items-center space-x-3 shrink-0 min-h-[44px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-400 p-0.5 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-            <div className="w-full h-full bg-[#090d16] rounded-[10px] flex items-center justify-center">
-              <ShieldAlert className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-            </div>
-          </div>
+          <BrandMark size={34} />
           <div className="flex flex-col">
-            <span className="font-bold text-base text-white tracking-tight flex items-center gap-1">
-              DevGuard <span className="text-emerald-400 font-extrabold">AI</span>
+            <span className="font-bold text-base text-zinc-50 tracking-tight whitespace-nowrap">
+              DevGuard <span className="text-indigo-400">AI</span>
             </span>
-            <span className="text-xs text-slate-400 font-mono tracking-wider uppercase">
-              Security Review Agent
+            <span className="text-xs text-zinc-400 font-mono whitespace-nowrap hidden sm:block">
+              PR Security Agent
             </span>
           </div>
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav aria-label="Main navigation" className="hidden md:flex items-center space-x-1 lg:space-x-2">
-          {navLinks.map(({ href, label, icon: Icon }) => {
+        <nav aria-label="Main navigation" className="hidden md:flex items-center space-x-1 lg:space-x-2 shrink-0">
+          {navLinks.map(({ href, label, icon: Icon, external }) => {
             const isActive = pathname === href;
+            const classes = `flex items-center space-x-2 px-3 py-2 min-h-[44px] rounded-lg text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+              isActive
+                ? 'text-indigo-300 bg-indigo-500/15'
+                : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
+            }`;
+            if (external) {
+              return (
+                <a key={href} href={href} className={classes}>
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </a>
+              );
+            }
             return (
               <Link
                 key={href}
                 href={href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex items-center space-x-2 px-3 py-2 min-h-[44px] rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                  isActive
-                    ? 'text-emerald-400 bg-emerald-500/10'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                }`}
+                className={classes}
               >
-                <Icon className="w-4 h-4" aria-hidden="true" />
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{label}</span>
               </Link>
             );
           })}
-
-          <a
-            href={installUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center space-x-2 px-3 py-2 min-h-[44px] rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-            title="Install GitHub App on your repositories"
-          >
-            <GithubIcon className="w-4 h-4 text-slate-300" />
-            <span>Install App</span>
-          </a>
-
-          <Link
-            href="/try"
-            className="flex items-center space-x-1.5 px-4 py-2 min-h-[44px] rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition-all shadow-md shadow-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ml-2"
-          >
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            <span>Try it Live</span>
-          </Link>
         </nav>
 
         {/* User Session / Sign In (Desktop) */}
-        <div className="hidden md:flex items-center ml-4 pl-4 border-l border-slate-800">
+        <div className="hidden md:flex items-center shrink-0 pl-3 border-l border-white/[0.08]">
           {!loadingAuth && (
             <>
               {user ? (
@@ -166,7 +156,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={() => setProfileOpen((prev) => !prev)}
-                    className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-800/80 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-white/[0.06] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     aria-expanded={profileOpen}
                     aria-haspopup="true"
                     aria-label="User account menu"
@@ -176,14 +166,14 @@ export default function Navbar() {
                       <img
                         src={avatarUrl}
                         alt=""
-                        className="w-7 h-7 rounded-full border border-slate-700 object-cover"
+                        className="w-7 h-7 rounded-full border border-white/[0.12] object-cover"
                       />
                     ) : (
-                      <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300">
+                      <div className="w-7 h-7 rounded-full bg-[#18181c] border border-white/[0.12] flex items-center justify-center text-zinc-300">
                         <User className="w-4 h-4" />
                       </div>
                     )}
-                    <span className="text-sm font-medium text-slate-200 max-w-[120px] truncate">
+                    <span className="text-sm font-medium text-zinc-200 max-w-[120px] truncate whitespace-nowrap">
                       {username}
                     </span>
                   </button>
@@ -192,20 +182,20 @@ export default function Navbar() {
                     <div
                       role="menu"
                       aria-orientation="vertical"
-                      className="absolute right-0 mt-2 w-56 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100"
+                      className="absolute right-0 mt-2 w-56 rounded-xl bg-[#111114] border border-white/[0.12] shadow-2xl py-1 z-50"
                     >
-                      <div className="px-4 py-2 border-b border-slate-800">
-                        <p className="text-xs text-slate-400">Signed in as</p>
+                      <div className="px-4 py-2 border-b border-white/[0.08]">
+                        <p className="text-xs text-zinc-400">Signed in as</p>
                         <p className="text-sm font-semibold text-white truncate">{username}</p>
                       </div>
                       <Link
                         href="/dashboard"
                         role="menuitem"
-                        className="flex items-center space-x-2 px-4 py-2.5 text-sm text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors"
+                        className="flex items-center space-x-2 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
                         onClick={() => setProfileOpen(false)}
                       >
                         <LayoutDashboard className="w-4 h-4" />
-                        <span>My Dashboard</span>
+                        <span>Dashboard</span>
                       </Link>
                       <button
                         type="button"
@@ -222,10 +212,10 @@ export default function Navbar() {
               ) : (
                 <Link
                   href="/login"
-                  className="flex items-center space-x-1.5 px-3.5 py-2 min-h-[44px] rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  className="flex items-center space-x-1.5 px-4 py-2 min-h-[44px] rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
-                  <LogIn className="w-4 h-4" aria-hidden="true" />
-                  <span>Sign In</span>
+                  <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Sign in</span>
                 </Link>
               )}
             </>
@@ -233,17 +223,19 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Menu Button */}
-        <div className="flex md:hidden items-center space-x-2">
-          <Link
-            href="/try"
-            className="flex items-center space-x-1 px-3 py-1.5 min-h-[44px] rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-          >
-            <span>Try Live</span>
-          </Link>
+        <div className="flex md:hidden items-center space-x-2 shrink-0">
+          {!user && !loadingAuth && (
+            <Link
+              href="/login"
+              className="flex items-center px-3 py-1.5 min-h-[44px] rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs whitespace-nowrap"
+            >
+              Sign in
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center p-2 min-h-[44px] min-w-[44px] rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="inline-flex items-center justify-center p-2 min-h-[44px] min-w-[44px] rounded-lg text-zinc-300 hover:text-white hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
             aria-label="Toggle navigation menu"
@@ -255,74 +247,58 @@ export default function Navbar() {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div id="mobile-menu" className="md:hidden border-t border-slate-800 bg-[#090d16] px-4 pt-3 pb-6 space-y-3">
+        <div id="mobile-menu" className="md:hidden border-t border-white/[0.08] bg-[#09090b] px-4 pt-3 pb-6 space-y-3">
           <nav aria-label="Mobile navigation" className="space-y-1">
-            {navLinks.map(({ href, label, icon: Icon }) => {
+            {navLinks.map(({ href, label, icon: Icon, external }) => {
               const isActive = pathname === href;
+              const cls = `flex items-center space-x-3 px-3 py-3 min-h-[44px] rounded-lg text-base font-medium transition-colors ${
+                isActive
+                  ? 'text-indigo-300 bg-indigo-500/15'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
+              }`;
+              if (external) {
+                return (
+                  <a key={href} href={href} className={cls}>
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                    <span>{label}</span>
+                  </a>
+                );
+              }
               return (
                 <Link
                   key={href}
                   href={href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center space-x-3 px-3 py-3 min-h-[44px] rounded-lg text-base font-medium transition-colors ${
-                    isActive
-                      ? 'text-emerald-400 bg-emerald-500/10'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                  }`}
+                  className={cls}
                 >
                   <Icon className="w-5 h-5" aria-hidden="true" />
                   <span>{label}</span>
                 </Link>
               );
             })}
-
-            <a
-              href={installUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center space-x-3 px-3 py-3 min-h-[44px] rounded-lg text-base font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
-            >
-              <GithubIcon className="w-5 h-5 text-slate-300" />
-              <span>Install GitHub App</span>
-            </a>
           </nav>
 
-          <div className="pt-4 border-t border-slate-800">
-            {user ? (
-              <div className="space-y-2">
-                <div className="flex items-center space-x-3 px-3 py-2">
-                  {avatarUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={avatarUrl} alt="" className="w-8 h-8 rounded-full border border-slate-700" />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300">
-                      <User className="w-4 h-4" />
-                    </div>
-                  )}
-                  <div className="flex flex-col">
-                    <span className="text-sm font-semibold text-white">{username}</span>
-                    <span className="text-xs text-slate-400">Authenticated</span>
-                  </div>
+          {user && (
+            <div className="pt-4 border-t border-white/[0.08] space-y-2">
+              <div className="flex items-center space-x-3 px-3 py-2">
+                <div className="w-8 h-8 rounded-full bg-[#18181c] border border-white/[0.12] flex items-center justify-center text-zinc-300">
+                  <User className="w-4 h-4" />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="w-full flex items-center space-x-2 px-3 py-3 min-h-[44px] rounded-lg text-sm text-rose-400 hover:bg-rose-500/10 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
-                </button>
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold text-white">{username}</span>
+                  <span className="text-xs text-zinc-400">Signed in</span>
+                </div>
               </div>
-            ) : (
-              <Link
-                href="/login"
-                className="w-full flex items-center justify-center space-x-2 px-4 py-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium text-base transition-colors"
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full flex items-center space-x-2 px-3 py-3 min-h-[44px] rounded-lg text-sm text-rose-400 hover:bg-rose-500/10 transition-colors"
               >
-                <LogIn className="w-5 h-5" />
-                <span>Sign In with GitHub</span>
-              </Link>
-            )}
-          </div>
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

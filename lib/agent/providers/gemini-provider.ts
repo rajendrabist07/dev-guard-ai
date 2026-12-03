@@ -14,6 +14,7 @@ import {
   ToolCallRequest,
 } from './types';
 import { MODELS } from '@/lib/config/models';
+import { redactSecrets } from '@/lib/security/redaction';
 
 export class GeminiProvider implements LLMProvider {
   readonly providerLabel: string = MODELS.GEMINI_FLASH.providerLabel;
@@ -49,17 +50,17 @@ export class GeminiProvider implements LLMProvider {
         },
       });
 
-      // Format messages into Gemini Contents
+      // Format messages into Gemini Contents (secrets redacted)
       const contents: Content[] = messages
         .filter((m) => m.role !== 'system')
         .map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }],
+          parts: [{ text: redactSecrets(m.content) }],
         }));
 
       // Prepend system instruction if present
       const systemMsg = messages.find((m) => m.role === 'system');
-      const systemInstruction = systemMsg ? systemMsg.content : undefined;
+      const systemInstruction = systemMsg ? redactSecrets(systemMsg.content) : undefined;
 
       const modelWithSystem = systemInstruction
         ? this.genAI.getGenerativeModel({
@@ -140,7 +141,7 @@ export class GeminiProvider implements LLMProvider {
       }));
 
       const systemMsg = messages.find((m) => m.role === 'system');
-      const systemInstruction = systemMsg ? systemMsg.content : undefined;
+      const systemInstruction = systemMsg ? redactSecrets(systemMsg.content) : undefined;
 
       const model = this.genAI.getGenerativeModel({
         model: this.modelId,
@@ -161,14 +162,14 @@ export class GeminiProvider implements LLMProvider {
               parts: [{
                 functionResponse: {
                   name: m.name || 'tool_response',
-                  response: { content: m.content },
+                  response: { content: redactSecrets(m.content) },
                 },
               }],
             };
           }
           return {
             role: m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: m.content }],
+            parts: [{ text: redactSecrets(m.content) }],
           };
         });
 

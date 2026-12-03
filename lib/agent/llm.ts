@@ -2,6 +2,7 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import { logger } from '@/lib/observability/logger';
 import { calculateModelCost, MODELS } from '@/lib/config/models';
+import { redactSecrets } from '@/lib/security/redaction';
 import {
   LLMProvider,
   ChatMessage,
@@ -344,13 +345,13 @@ export async function synthesizeReviewWithLLM(
   const totalFindings = availableFindings.length;
 
   const nonce = crypto.randomUUID();
-  const sanitizedTitle = sanitizeUntrustedBoundary(input.prTitle || 'Code Review', nonce);
-  const sanitizedDiffSummary = sanitizeUntrustedBoundary(input.diffSummary, nonce);
-  const sanitizedDiff = sanitizeUntrustedBoundary(input.untrustedDiff || '', nonce);
+  const sanitizedTitle = redactSecrets(sanitizeUntrustedBoundary(input.prTitle || 'Code Review', nonce));
+  const sanitizedDiffSummary = redactSecrets(sanitizeUntrustedBoundary(input.diffSummary, nonce));
+  const sanitizedDiff = redactSecrets(sanitizeUntrustedBoundary(input.untrustedDiff || '', nonce));
 
   const findingsContext = availableFindings.length > 0
     ? availableFindings
-        .map((f) => `- Finding ID: "${f.id}" | Severity: ${f.severity} | Tool: ${f.toolSource || 'tool'} | Message: ${f.message}`)
+        .map((f) => `- Finding ID: "${f.id}" | Severity: ${f.severity} | Tool: ${f.toolSource || 'tool'} | Message: ${redactSecrets(f.message)}`)
         .join('\n')
     : '(No diagnostic security findings discovered by tools)';
 

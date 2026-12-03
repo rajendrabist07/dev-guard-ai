@@ -170,9 +170,9 @@ describe('lib/github/client.ts operations and formatting', () => {
         'sha-abc-123'
       );
 
-      expect(details.files).toEqual(['app.ts', 'package.json']);
-      expect(details.truncation.isTruncated).toBe(true);
-      expect(details.truncation.skippedFilesCount).toBe(2);
+      expect(details.files).toEqual(['package.json', 'app.ts']);
+      expect(details.truncation.isTruncated).toBe(false);
+      expect(details.truncation.skippedFilesCount).toBe(0);
       expect(details.fullFiles.get('app.ts')).toBe('console.log(1);');
       expect(details.lockfileFilename).toBe('package-lock.json');
       expect(details.lockfileContent).toBe('{"name": "test-pkg"}');
@@ -185,7 +185,7 @@ describe('lib/github/client.ts operations and formatting', () => {
         42,
         'sha-abc-123'
       );
-      expect(diffOnly.files).toEqual(['app.ts', 'package.json']);
+      expect(diffOnly.files).toEqual(['package.json', 'app.ts']);
       expect(diffOnly.diff).toContain('--- a/app.ts');
     });
 

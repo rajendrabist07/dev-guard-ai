@@ -1,140 +1,156 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldAlert, CheckCircle2, Copy, Check } from 'lucide-react';
-import { SeverityBadge } from '@/components/ui/SeverityBadge';
-import { Badge } from '@/components/ui/Badge';
+import Link from 'next/link';
+import { GitPullRequest, ShieldAlert, ArrowRight, Clock, Terminal } from 'lucide-react';
+import generatedData from '@/lib/landing/scenarios.generated.json';
+
+type Scenario = (typeof generatedData.scenarios)[number];
 
 export function PrCommentPreview() {
-  const [copied, setCopied] = useState(false);
+  const scenarios = generatedData.scenarios;
+  const [activeId, setActiveId] = useState<string>(scenarios[0]?.id || 'sqli');
+  const active: Scenario = scenarios.find((s) => s.id === activeId) || scenarios[0];
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(`### 🛡️ DevGuard AI Review Summary
-**Verdict:** 🛑 Changes Requested (1 Critical, 0 Warnings)
+  if (!active) return null;
 
-#### 🚨 Finding 1: SQL Injection via Dynamic Template String Interpolation
-- **Rule / CWE:** [CWE-89](https://cwe.mitre.org/data/definitions/89.html) (SQL Injection)
-- **Severity:** CRITICAL
-- **Location:** \`lib/db/queries.ts:24\`
-- **Tool Evidence:** \`ast_security_analyzer\` (Identifier \`tableName\` interpolated into raw SQL template)
-
-\`\`\`diff
-- const query = \`SELECT * FROM users WHERE status = '\${status}'\`;
-+ const query = 'SELECT * FROM users WHERE status = $1';
-+ const params = [status];
-\`\`\`
-`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const diffLines = active.diff.split('\n');
 
   return (
-    <div className="w-full max-w-4xl mx-auto rounded-xl border border-slate-700/80 bg-slate-900/90 shadow-2xl overflow-hidden font-sans text-left">
-      {/* GitHub PR Comment Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-slate-800/80 border-b border-slate-700">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-            <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2">
-            <span className="font-semibold text-sm text-slate-100">devguard-ai</span>
-            <span className="text-xs px-1.5 py-0.5 rounded text-slate-300 bg-slate-700/60 font-mono">bot</span>
-            <span className="text-xs text-slate-400">commented on pull request #42</span>
-          </div>
-        </div>
+    <div className="max-w-5xl mx-auto rounded-xl border border-white/[0.08] bg-[#111114] text-left overflow-hidden shadow-2xl">
+      {/* Scenario Tabs */}
+      <div
+        role="tablist"
+        aria-label="Build-time generated security review scenarios"
+        tabIndex={0}
+        className="flex items-center gap-1.5 px-3 py-2.5 border-b border-white/[0.08] bg-[#18181c] overflow-x-auto"
+      >
+        {scenarios.map((s) => {
+          const isSelected = s.id === active.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setActiveId(s.id)}
+              className={`px-3 py-1.5 min-h-[36px] rounded-md text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                isSelected
+                  ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-400/40'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/[0.05] border border-transparent'
+              }`}
+            >
+              {s.label}
+            </button>
+          );
+        })}
 
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex items-center space-x-1 px-2.5 py-1 rounded text-xs text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-            aria-label="Copy markdown review comment"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Copied' : 'Copy Markdown'}</span>
-          </button>
+        <div className="ml-auto hidden sm:flex items-center gap-2 pl-3 text-xs text-zinc-400 font-mono tabular-nums shrink-0">
+          <Clock className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+          <span>{active.latencyMs} ms</span>
         </div>
       </div>
 
-      {/* Comment Body */}
-      <div className="p-5 sm:p-6 space-y-6 text-sm text-slate-200">
-        {/* Executive Verdict Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg bg-rose-950/30 border border-rose-900/50">
-          <div className="flex items-center space-x-3">
-            <span className="flex h-3 w-3 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+      {/* PR Header */}
+      <div className="px-4 py-3 border-b border-white/[0.08] bg-[#111114] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <GitPullRequest className="w-4 h-4 text-indigo-400 shrink-0" aria-hidden="true" />
+          <span className="font-mono text-xs text-zinc-400 tabular-nums shrink-0">#{active.prNumber}</span>
+          <span className="text-sm font-semibold text-zinc-100 truncate">{active.prTitle}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+            {active.verdict}
+          </span>
+          <Link
+            href={`/try?scenario=${active.id}`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+          >
+            <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Run this in /try</span>
+            <ArrowRight className="w-3 h-3" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Split Diff + Review Output */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+        {/* Left: Diff Gutter Code View */}
+        <div className="bg-[#09090b] p-4 min-w-0">
+          <div className="text-xs font-mono text-zinc-400 mb-2 flex items-center justify-between">
+            <span>{active.filePath}</span>
+            <span>@{active.prAuthor}</span>
+          </div>
+          <pre tabIndex={0} aria-label="Pull request diff preview" className="text-xs font-mono leading-relaxed overflow-x-auto">
+            {diffLines.map((line, i) => {
+              const isAdd = line.startsWith('+') && !line.startsWith('+++');
+              const isDel = line.startsWith('-') && !line.startsWith('---');
+              const isHunk = line.startsWith('@@');
+              return (
+                <div
+                  key={i}
+                  className={`flex px-2 py-0.5 rounded-sm ${
+                    isAdd
+                      ? 'bg-rose-500/10 text-rose-200 border-l-2 border-rose-500'
+                      : isDel
+                      ? 'bg-emerald-500/10 text-emerald-200 border-l-2 border-emerald-500'
+                      : isHunk
+                      ? 'text-indigo-300'
+                      : 'text-zinc-400'
+                  }`}
+                >
+                  <span className="w-7 select-none text-zinc-500 tabular-nums shrink-0">{i + 1}</span>
+                  <span className="whitespace-pre">{line}</span>
+                </div>
+              );
+            })}
+          </pre>
+        </div>
+
+        {/* Right: Real Analyzer Review Comment */}
+        <div className="p-4 space-y-3 bg-[#111114]">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 text-rose-400" aria-hidden="true" />
+              DevGuard Check Run &amp; Review Comment
             </span>
-            <div>
-              <p className="font-semibold text-rose-200 text-base">Verdict: Changes Requested</p>
-              <p className="text-xs text-slate-400">1 Critical vulnerability detected by deterministic static rules.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <SeverityBadge severity="critical" />
-            <Badge variant="outline" className="text-xs text-slate-300">
-              Verified by AST Linter
-            </Badge>
-          </div>
-        </div>
-
-        {/* Individual Finding Card */}
-        <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center space-x-2">
-              <SeverityBadge severity="critical" />
-              <span className="font-mono text-xs font-semibold text-rose-300">CWE-89: SQL Injection</span>
-            </div>
-            <span className="text-xs font-mono text-slate-400">lib/db/queries.ts:24</span>
+            <span className="font-mono tabular-nums">{active.findings.length} finding(s)</span>
           </div>
 
-          <p className="text-sm text-slate-300 leading-relaxed">
-            Raw string interpolation inside database query allows untrusted SQL fragment execution. Parameterized queries or query-builder arguments must be used.
-          </p>
+          <div className="space-y-2.5">
+            {active.findings.map((f, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg border border-white/[0.08] bg-[#18181c] p-3 space-y-2"
+              >
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-mono font-semibold uppercase ${
+                      f.severity === 'critical'
+                        ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                        : f.severity === 'warning'
+                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                    }`}
+                  >
+                    {f.severity}
+                  </span>
+                  <span className="font-mono text-zinc-300">{f.cwe}</span>
+                  <span className="font-mono text-zinc-400 tabular-nums">
+                    {f.filePath}:{f.line}
+                  </span>
+                </div>
 
-          {/* Code Diff Box */}
-          <div className="rounded-md border border-slate-800 bg-[#060911] p-3 font-mono text-xs overflow-x-auto">
-            <div className="text-slate-400 text-[11px] pb-1 mb-1 border-b border-slate-800 flex justify-between">
-              <span>lib/db/queries.ts</span>
-              <span className="text-emerald-400">Deterministic Tool Fix</span>
-            </div>
-            <div className="text-rose-400 bg-rose-950/20 px-2 py-0.5 rounded">
-              - const query = `SELECT * FROM users WHERE status = &apos;${'${status}'}&apos;`;
-            </div>
-            <div className="text-emerald-400 bg-emerald-950/20 px-2 py-0.5 rounded mt-0.5">
-              + const query = &apos;SELECT * FROM users WHERE status = $1&apos;;
-            </div>
-            <div className="text-emerald-400 bg-emerald-950/20 px-2 py-0.5 rounded">
-              + const result = await client.query(query, [status]);
-            </div>
+                <p className="text-xs text-zinc-200 leading-relaxed">{f.message}</p>
+
+                {f.suggestedFix && (
+                  <pre tabIndex={0} aria-label="Suggested patch" className="text-xs font-mono bg-[#09090b] border border-white/[0.08] rounded p-2 text-emerald-300 overflow-x-auto">
+                    <code>+ {f.suggestedFix}</code>
+                  </pre>
+                )}
+              </div>
+            ))}
           </div>
-        </div>
-
-        {/* Passing Checks List */}
-        <div className="pt-2 border-t border-slate-800/80">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            Verified Invariants &amp; Deterministic Scans
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div className="flex items-center space-x-2 p-2 rounded bg-slate-800/40 border border-slate-800 text-slate-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>OSV.dev Dependencies: Clean</span>
-            </div>
-            <div className="flex items-center space-x-2 p-2 rounded bg-slate-800/40 border border-slate-800 text-slate-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Hardcoded Secrets: 0 Found</span>
-            </div>
-            <div className="flex items-center space-x-2 p-2 rounded bg-slate-800/40 border border-slate-800 text-slate-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>CI Verification: Invariant OK</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Meta */}
-        <div className="text-[11px] text-slate-400 pt-2 flex flex-wrap items-center justify-between gap-2">
-          <span>Engine: AST Security Analyzer • Nonce-Isolated Prompt • Referential Validation</span>
-          <span className="font-mono text-slate-400">Run latency: 284ms</span>
         </div>
       </div>
     </div>

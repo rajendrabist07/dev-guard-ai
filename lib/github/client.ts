@@ -4,6 +4,14 @@ import { createAppAuth } from '@octokit/auth-app';
 import { NewFinding } from '../db/types';
 import { logger } from '../observability/logger';
 import { githubCircuitBreaker } from '../resilience/circuit-breaker';
+import { sanitizeGitHubText } from '../security/redaction';
+import {
+  getActiveInlineComments,
+  getStoredSummaryCommentId,
+  markInlineCommentsResolved,
+  upsertInlineCommentRecord,
+  upsertStoredSummaryCommentId,
+} from '../db/supabase';
 
 const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET || '';
 
@@ -13,6 +21,25 @@ interface CachedInstallationToken {
   expiresAt: number;
 }
 const installationTokenCache = new Map<number, CachedInstallationToken>();
+
+/**
+ * Invalidates cached GitHub App installation tokens (on suspend, delete, transfer, or auth revocation).
+ */
+export function invalidateInstallationTokenCache(installationId?: number): void {
+  if (typeof installationId === 'number') {
+    installationTokenCache.delete(installationId);
+  } else {
+    installationTokenCache.clear();
+  }
+}
+
+export function getInstallationTokenCacheSizeForTesting(): number {
+  return installationTokenCache.size;
+}
+
+export function setInstallationTokenCacheForTesting(installationId: number, token: string, expiresAt: number): void {
+  installationTokenCache.set(installationId, { token, expiresAt });
+}
 
 const BINARY_EXTENSIONS = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'ico', 'webp', 'svg', 'wasm', 'pdf',
@@ -26,11 +53,14 @@ export function isBinaryFile(filename: string): boolean {
 }
 
 export const MAX_REVIEW_FILES = 50;
+export const MAX_PAGINATED_FILES = 500;
 export const MAX_FILE_SIZE_BYTES = 250 * 1024; // 250KB
+export const DEVGUARD_COMMENT_MARKER = '<!-- devguard-review-marker -->';
 
 export interface PullRequestDetails {
   diff: string;
   files: string[];
+  filePatches?: Map<string, string>;
   fullFiles: Map<string, string>;
   lockfileContent?: string;
   lockfileFilename?: string;
@@ -39,7 +69,67 @@ export interface PullRequestDetails {
     totalFilesCount: number;
     isTruncated: boolean;
     skippedFilesCount: number;
+    analyzedFilePaths?: string[];
+    skippedFilePaths?: string[];
   };
+}
+
+/**
+ * Computes security priority tier for a file path (lower = higher priority).
+ */
+export function getSecurityPathPriority(filename: string): number {
+  const lower = filename.toLowerCase();
+  if (/(^|\/)(auth|login|oauth|session|jwt|token|secret|permission|rbac|middleware|security)([./_-]|$)/.test(lower)) {
+    return 0;
+  }
+  if (/(^|\/)(api|routes|db|database|sql|prisma|supabase|migrations?)(\/|$)/.test(lower)) {
+    return 1;
+  }
+  if (
+    lower.endsWith('package.json') ||
+    lower.endsWith('package-lock.json') ||
+    lower.endsWith('pnpm-lock.yaml') ||
+    lower.endsWith('yarn.lock') ||
+    lower.includes('.env') ||
+    lower.endsWith('dockerfile')
+  ) {
+    return 2;
+  }
+  if (/\.(md|txt|rst)$/.test(lower) || /(^|\/)(docs?|__tests__|tests?|spec)(\/|$)/.test(lower)) {
+    return 4;
+  }
+  return 3;
+}
+
+/**
+ * Sorts PR files so security-sensitive paths are always analyzed first.
+ */
+export function prioritizePRFiles<T extends { filename: string }>(files: T[]): T[] {
+  return [...files].sort((a, b) => {
+    const pA = getSecurityPathPriority(a.filename);
+    const pB = getSecurityPathPriority(b.filename);
+    if (pA !== pB) return pA - pB;
+    return a.filename.localeCompare(b.filename);
+  });
+}
+
+/**
+ * Computes a stable finding fingerprint from (rule + file + normalized line content).
+ */
+export function computeFindingFingerprint(
+  finding: Pick<NewFinding, 'rule_id' | 'tool_source' | 'file_path' | 'message'>,
+  lineContent?: string
+): string {
+  const rule = (finding.rule_id || finding.tool_source || 'rule').toLowerCase().trim();
+  const file = finding.file_path.trim();
+  const normalizedLine = (lineContent || finding.message || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return crypto
+    .createHash('sha256')
+    .update(`${rule}:${file}:${normalizedLine}`)
+    .digest('hex')
+    .slice(0, 24);
 }
 
 /**
@@ -51,7 +141,8 @@ export interface PullRequestDetails {
  * @returns {Promise<boolean>} True if signature matches secret and payload, false otherwise
  */
 export async function verifyGitHubWebhook(body: string, signature: string): Promise<boolean> {
-  if (!webhookSecret || !signature) {
+  const secret = process.env.GITHUB_WEBHOOK_SECRET || webhookSecret;
+  if (!secret || !signature) {
     logger.error('GITHUB_WEBHOOK_SECRET is not set or signature is missing; rejecting webhook request.', undefined, {
       module: 'github-client',
       action: 'verify-signature',
@@ -59,7 +150,7 @@ export async function verifyGitHubWebhook(body: string, signature: string): Prom
     return false;
   }
   try {
-    const hmac = crypto.createHmac('sha256', webhookSecret).update(body).digest('hex');
+    const hmac = crypto.createHmac('sha256', secret).update(body).digest('hex');
     const expected = `sha256=${hmac}`;
 
     const expectedBuf = Buffer.from(expected, 'utf8');
@@ -126,37 +217,59 @@ export async function getOctokitClient(installationId?: number): Promise<Octokit
 }
 
 /**
- * Fetches pull request files, full file contents at head SHA, and repository lockfiles.
- * Enforces caps (MAX_REVIEW_FILES = 50, MAX_FILE_SIZE_BYTES = 250KB) and filters binary/deleted files.
+ * Fetches pull request files (paginated), prioritizes security-sensitive paths,
+ * fetches full file contents at head SHA, and resolves repository lockfiles.
  */
 export async function fetchPullRequestDetails(
   octokit: Octokit,
   owner: string,
   repo: string,
   pullNumber: number,
-  commitSha?: string
+  commitSha?: string,
+  maxFiles: number = MAX_REVIEW_FILES
 ): Promise<PullRequestDetails> {
   return await githubCircuitBreaker.execute(async () => {
     try {
-      const { data: files } = await octokit.rest.pulls.listFiles({
-        owner,
-        repo,
-        pull_number: pullNumber,
-        per_page: 100,
-      });
+      type PullFileItem = Awaited<ReturnType<typeof octokit.rest.pulls.listFiles>>['data'][number];
+      const allFiles: PullFileItem[] = [];
+      let page = 1;
+      const perPage = 100;
 
-      const totalFilesCount = files.length;
-      // Filter out deleted files and binary files for analysis
-      const nonBinaryNonDeletedFiles = files.filter(
-        (f) => f.status !== 'removed' && !isBinaryFile(f.filename)
+      while (allFiles.length < MAX_PAGINATED_FILES) {
+        const { data: pageFiles } = await octokit.rest.pulls.listFiles({
+          owner,
+          repo,
+          pull_number: pullNumber,
+          per_page: perPage,
+          page,
+        });
+        if (!pageFiles || pageFiles.length === 0) break;
+        allFiles.push(...pageFiles);
+        if (pageFiles.length < perPage) break;
+        page += 1;
+      }
+
+      const totalFilesCount = allFiles.length;
+      // Filter out deleted files and binary files, then prioritize security-sensitive paths
+      const nonBinaryNonDeletedFiles = prioritizePRFiles(
+        allFiles.filter((f) => f.status !== 'removed' && !isBinaryFile(f.filename))
       );
 
-      const analyzedFiles = nonBinaryNonDeletedFiles.slice(0, MAX_REVIEW_FILES);
-      const isTruncated = totalFilesCount > analyzedFiles.length;
-      const skippedFilesCount = totalFilesCount - analyzedFiles.length;
+      const effectiveCap = Math.max(1, Math.min(maxFiles, MAX_PAGINATED_FILES));
+      const analyzedFiles = nonBinaryNonDeletedFiles.slice(0, effectiveCap);
+      const skippedFiles = nonBinaryNonDeletedFiles.slice(effectiveCap);
+      const analyzedFilePaths = analyzedFiles.map((f) => f.filename);
+      const skippedFilePaths = skippedFiles.map((f) => f.filename);
+      const isTruncated = skippedFilePaths.length > 0;
+      const skippedFilesCount = skippedFilePaths.length;
 
-      const fileNames = analyzedFiles.map((f) => f.filename);
-      const diffContent = files
+      const filePatches = new Map<string, string>();
+      for (const f of allFiles) {
+        filePatches.set(f.filename, f.patch || 'No patch available');
+      }
+
+      const fileNames = analyzedFilePaths;
+      const diffContent = analyzedFiles
         .map((f) => `--- a/${f.filename}\n+++ b/${f.filename}\n${f.patch || 'No patch available'}`)
         .join('\n\n');
 
@@ -190,7 +303,7 @@ export async function fetchPullRequestDetails(
       let lockfileContent: string | undefined;
       let lockfileFilename: string | undefined;
 
-      const hasPackageManifest = files.some(
+      const hasPackageManifest = allFiles.some(
         (f) =>
           f.filename.endsWith('package.json') ||
           f.filename.endsWith('package-lock.json') ||
@@ -222,6 +335,7 @@ export async function fetchPullRequestDetails(
       return {
         diff: diffContent,
         files: fileNames,
+        filePatches,
         fullFiles,
         lockfileContent,
         lockfileFilename,
@@ -230,6 +344,8 @@ export async function fetchPullRequestDetails(
           totalFilesCount,
           isTruncated,
           skippedFilesCount,
+          analyzedFilePaths,
+          skippedFilePaths,
         },
       };
     } catch (err: unknown) {
@@ -295,20 +411,87 @@ export function parseDiffModifiedLines(diffText: string): Map<string, Set<number
   return fileLinesMap;
 }
 
+export interface ReviewReportOptions {
+  repoId?: string;
+  suppressedCount?: number;
+  isPartial?: boolean;
+  failedFiles?: string[];
+  fullFiles?: Map<string, string>;
+}
+
 /**
- * Formats and posts an empirical review comment with one-click fix patches to GitHub.
- * Protects against Octokit HTTP 422 errors by validating that inline comments only target
- * lines confirmed to exist within the PR diff's modified hunks.
- * Findings on lines outside the diff are appended as top-level review feedback.
- * 
- * @param octokit - Authenticated Octokit client
- * @param owner - Repository owner login
- * @param repo - Repository name
- * @param pullNumber - Pull request number
- * @param commitSha - Latest commit SHA of the pull request
- * @param findings - Array of identified security and quality findings
- * @param summaryText - Synthesized summary of review findings
- * @param rawDiff - Raw unified diff text (optional, used for hunk validation)
+ * Creates a GitHub Check Run for the head SHA with annotations and conclusion
+ * (`action_required` on critical findings).
+ */
+export async function postGitHubCheckRun(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  commitSha: string,
+  findings: NewFinding[],
+  summaryText: string,
+  options?: { isPartial?: boolean; suppressedCount?: number }
+): Promise<boolean> {
+  if (!octokit.rest?.checks?.create) {
+    return false;
+  }
+
+  const criticalCount = findings.filter((f) => f.severity === 'critical').length;
+  const warningCount = findings.filter((f) => f.severity === 'warning').length;
+  const conclusion: 'action_required' | 'neutral' | 'success' =
+    criticalCount > 0 ? 'action_required' : options?.isPartial || warningCount > 0 ? 'neutral' : 'success';
+
+  const annotations = findings.slice(0, 50).map((f) => ({
+    path: f.file_path,
+    start_line: f.line > 0 ? f.line : 1,
+    end_line: f.line > 0 ? f.line : 1,
+    annotation_level: (f.severity === 'critical'
+      ? 'failure'
+      : f.severity === 'warning'
+      ? 'warning'
+      : 'notice') as 'failure' | 'warning' | 'notice',
+    title: sanitizeGitHubText(`[${f.severity.toUpperCase()}] ${f.rule_id || f.tool_source || 'DevGuard'}`),
+    message: sanitizeGitHubText(f.message),
+  }));
+
+  try {
+    await octokit.rest.checks.create({
+      owner,
+      repo,
+      name: 'DevGuard AI Security Review',
+      head_sha: commitSha,
+      status: 'completed',
+      conclusion,
+      output: {
+        title:
+          criticalCount > 0
+            ? `${criticalCount} critical security finding(s) require action`
+            : options?.isPartial
+            ? `Partial review completed (${findings.length} finding(s))`
+            : `Review completed (${findings.length} finding(s))`,
+        summary: sanitizeGitHubText(summaryText).slice(0, 65000),
+        annotations,
+      },
+    });
+    return true;
+  } catch (err) {
+    logger.warn('Failed to create GitHub Check Run', {
+      module: 'github-client',
+      owner,
+      repo,
+      commitSha: commitSha.slice(0, 7),
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
+}
+
+/**
+ * Formats and posts an empirical review report to GitHub:
+ * - Creates a GitHub Check Run per head SHA (`action_required` on criticals)
+ * - Keeps ONE summary PR comment updated via PATCH (found by marker or stored DB id)
+ * - Deduplicates inline comments by fingerprint and marks resolved findings fixed
+ * - Redacts all secrets and escapes unsafe HTML
  */
 export async function postGitHubReviewComment(
   octokit: Octokit,
@@ -320,18 +503,27 @@ export async function postGitHubReviewComment(
   summaryText: string,
   rawDiff?: string,
   truncation?: PullRequestDetails['truncation'],
-  testExecutionNotice?: string
+  testExecutionNotice?: string,
+  options?: ReviewReportOptions
 ): Promise<boolean> {
   return await githubCircuitBreaker.execute(async () => {
     try {
       const modifiedLinesMap = rawDiff ? parseDiffModifiedLines(rawDiff) : null;
 
+      // Ensure every finding has a deterministic fingerprint
+      const fingerprintedFindings = findings.map((f) => {
+        const fileContent = options?.fullFiles?.get(f.file_path);
+        const lineText = fileContent ? fileContent.split('\n')[Math.max(0, f.line - 1)] : undefined;
+        const fp = f.fingerprint || computeFindingFingerprint(f, lineText);
+        return { ...f, fingerprint: fp };
+      });
+
       // Separate inline-eligible findings (within modified hunks) vs out-of-diff / low confidence
-      const inlineFindings: NewFinding[] = [];
+      const inlineFindings: Array<NewFinding & { fingerprint: string }> = [];
       const outOfDiffFindings: NewFinding[] = [];
       const lowConfidenceFindings: NewFinding[] = [];
 
-      for (const finding of findings) {
+      for (const finding of fingerprintedFindings) {
         if (finding.confidence === 'low') {
           lowConfidenceFindings.push(finding);
           continue;
@@ -351,6 +543,179 @@ export async function postGitHubReviewComment(
         }
       }
 
+      let additionalNotesSection = '';
+
+      if (truncation) {
+        const analyzedPaths = truncation.analyzedFilePaths ?? [];
+        const skippedPaths = truncation.skippedFilePaths ?? [];
+        const analyzedList = analyzedPaths.slice(0, 15).map((p) => `\`${p}\``).join(', ');
+        const skippedList = skippedPaths.slice(0, 15).map((p) => `\`${p}\``).join(', ');
+        additionalNotesSection += `\n\n> 📋 **Review Scope Notice**: Analyzed ${truncation.analyzedFilesCount} of ${truncation.totalFilesCount} changed files${analyzedList ? ` (${analyzedList}${analyzedPaths.length > 15 ? ', …' : ''})` : ''}.`;
+        if (truncation.isTruncated) {
+          additionalNotesSection += ` **Skipped (${truncation.skippedFilesCount} skipped due to review cap)**: ${skippedList || 'exceeded file cap'}.`;
+        }
+      }
+
+      if (options?.failedFiles && options.failedFiles.length > 0) {
+        additionalNotesSection += `\n\n> ⚠️ **Partial Failure**: ${options.failedFiles.length} file(s) failed analysis: ${options.failedFiles.slice(0, 10).map((f) => `\`${f}\``).join(', ')}.`;
+      }
+
+      if (options?.suppressedCount && options.suppressedCount > 0) {
+        additionalNotesSection += `\n\n> 🔧 **Config**: ${options.suppressedCount} findings suppressed by config (\`.devguard.yml\` from base branch).`;
+      }
+
+      if (testExecutionNotice) {
+        additionalNotesSection += `\n\n> 🧪 **Test Suite Status**: ${sanitizeGitHubText(testExecutionNotice)}`;
+      } else {
+        additionalNotesSection += `\n\n> ℹ️ **Test Suite Status**: tests: not executed — install \`devguard-action\` to enable.`;
+      }
+
+      if (outOfDiffFindings.length > 0) {
+        additionalNotesSection += `\n\n### 📌 Findings in Surrounding Code (Outside Modified Diff)\n*The following findings were detected in modified files but fall outside the changed diff lines:*\n\n` +
+          outOfDiffFindings
+            .map(
+              (f) => `- **${f.file_path}:${f.line}** [${f.severity.toUpperCase()}]: ${sanitizeGitHubText(f.message)}`
+            )
+            .join('\n');
+      }
+
+      if (lowConfidenceFindings.length > 0) {
+        additionalNotesSection += `\n\n### 🔍 Worth a Second Look (Heuristic / Low-Confidence Flags)\n*The following items were flagged by a single static heuristic without multi-tool corroboration. Human reviewer judgment recommended:*\n\n` +
+          lowConfidenceFindings
+            .map(
+              (f) => `- **${f.file_path}:${f.line}** (${f.tool_source}): ${sanitizeGitHubText(f.message)}`
+            )
+            .join('\n');
+      }
+
+      const safeSummary = sanitizeGitHubText(summaryText);
+      const summaryBody = `${DEVGUARD_COMMENT_MARKER}
+## 🛡️ DevGuard AI Security & Quality Review
+
+${safeSummary}${additionalNotesSection}
+
+---
+*Autonomous Review by DevGuard AI (Commit \`${commitSha.slice(0, 7)}\`).*`;
+
+      // 1. Post GitHub Check Run per head SHA
+      await postGitHubCheckRun(octokit, owner, repo, commitSha, fingerprintedFindings, safeSummary, {
+        isPartial: options?.isPartial || Boolean(truncation?.isTruncated),
+        suppressedCount: options?.suppressedCount,
+      });
+
+      // 2. Upsert ONE summary PR issue comment via PATCH (if issues API available)
+      if (octokit.rest?.issues?.createComment && octokit.rest?.issues?.updateComment) {
+        let existingCommentId = options?.repoId
+          ? await getStoredSummaryCommentId(options.repoId, pullNumber)
+          : null;
+
+        if (!existingCommentId && octokit.rest.issues.listComments) {
+          const { data: existingComments } = await octokit.rest.issues.listComments({
+            owner,
+            repo,
+            issue_number: pullNumber,
+            per_page: 100,
+          });
+          const markerComment = existingComments.find((c) =>
+            c.body?.includes(DEVGUARD_COMMENT_MARKER)
+          );
+          if (markerComment) {
+            existingCommentId = markerComment.id;
+          }
+        }
+
+        if (existingCommentId) {
+          await octokit.rest.issues.updateComment({
+            owner,
+            repo,
+            comment_id: existingCommentId,
+            body: summaryBody,
+          });
+          if (options?.repoId) {
+            await upsertStoredSummaryCommentId(options.repoId, pullNumber, existingCommentId);
+          }
+        } else {
+          const { data: createdComment } = await octokit.rest.issues.createComment({
+            owner,
+            repo,
+            issue_number: pullNumber,
+            body: summaryBody,
+          });
+          if (options?.repoId && createdComment?.id) {
+            await upsertStoredSummaryCommentId(options.repoId, pullNumber, createdComment.id);
+          }
+        }
+
+        // 3. Deduplicate inline comments by fingerprint & resolve fixed ones
+        const repoKey = options?.repoId || `${owner}/${repo}`;
+        const activeInline = await getActiveInlineComments(repoKey, pullNumber);
+        const activeFingerprints = new Set(activeInline.map((c) => c.fingerprint));
+        const currentFingerprints = new Set(fingerprintedFindings.map((f) => f.fingerprint));
+
+        const resolvedRecords = activeInline.filter((c) => !currentFingerprints.has(c.fingerprint));
+        if (resolvedRecords.length > 0 && octokit.rest?.pulls?.updateReviewComment) {
+          for (const rec of resolvedRecords) {
+            try {
+              await octokit.rest.pulls.updateReviewComment({
+                owner,
+                repo,
+                comment_id: rec.github_comment_id,
+                body: `✅ **Resolved** in commit \`${commitSha.slice(0, 7)}\` (no longer detected at \`${rec.file_path}:${rec.line}\`).`,
+              });
+            } catch {
+              // Comment may have been manually deleted
+            }
+          }
+          await markInlineCommentsResolved(
+            repoKey,
+            pullNumber,
+            resolvedRecords.map((r) => r.fingerprint)
+          );
+        }
+
+        const newInlineFindings = inlineFindings
+          .filter((f) => !activeFingerprints.has(f.fingerprint))
+          .slice(0, 10);
+
+        for (const finding of newInlineFindings) {
+          const confidenceBadge = finding.confidence === 'high' ? '🔥 HIGH CONFIDENCE' : '⚖️ MEDIUM CONFIDENCE';
+          const corroborationText =
+            finding.corroboration_sources && finding.corroboration_sources.length > 1
+              ? `(Corroborated by: ${finding.corroboration_sources.join(', ')})`
+              : `(${finding.tool_source ?? 'agent'})`;
+          const inlineBody = `**[DevGuard AI - ${finding.severity.toUpperCase()}]** \`${confidenceBadge}\` ${corroborationText}
+
+${sanitizeGitHubText(finding.message)}
+
+${finding.suggested_fix ? `\`\`\`suggestion\n${sanitizeGitHubText(finding.suggested_fix)}\n\`\`\`` : ''}`;
+
+          if (octokit.rest?.pulls?.createReviewComment) {
+            const { data: createdInline } = await octokit.rest.pulls.createReviewComment({
+              owner,
+              repo,
+              pull_number: pullNumber,
+              commit_id: commitSha,
+              path: finding.file_path,
+              line: finding.line > 0 ? finding.line : 1,
+              body: inlineBody,
+            });
+            if (createdInline?.id) {
+              await upsertInlineCommentRecord({
+                repoId: repoKey,
+                prNumber: pullNumber,
+                fingerprint: finding.fingerprint,
+                githubCommentId: createdInline.id,
+                filePath: finding.file_path,
+                line: finding.line > 0 ? finding.line : 1,
+              });
+            }
+          }
+        }
+
+        return true;
+      }
+
+      // Legacy fallback when issues API is not mocked (e.g. older unit tests)
       const comments = inlineFindings.map((finding) => {
         const confidenceBadge = finding.confidence === 'high' ? '🔥 HIGH CONFIDENCE' : '⚖️ MEDIUM CONFIDENCE';
         const corroborationText =
@@ -363,43 +728,13 @@ export async function postGitHubReviewComment(
           line: finding.line > 0 ? finding.line : 1,
           body: `**[DevGuard AI - ${finding.severity.toUpperCase()}]** \`${confidenceBadge}\` ${corroborationText}
 
-${finding.message}
+${sanitizeGitHubText(finding.message)}
 
-${finding.suggested_fix ? `\`\`\`suggestion\n${finding.suggested_fix}\n\`\`\`` : ''}`,
+${finding.suggested_fix ? `\`\`\`suggestion\n${sanitizeGitHubText(finding.suggested_fix)}\n\`\`\`` : ''}`,
         };
       });
 
-      let additionalNotesSection = '';
-
-      if (truncation?.isTruncated) {
-        additionalNotesSection += `\n\n> ⚠️ **Review Scope Notice**: Analyzed ${truncation.analyzedFilesCount} of ${truncation.totalFilesCount} changed files (${truncation.skippedFilesCount} skipped due to review cap).`;
-      }
-
-      if (testExecutionNotice) {
-        additionalNotesSection += `\n\n> 🧪 **Test Suite Status**: ${testExecutionNotice}`;
-      } else {
-        additionalNotesSection += `\n\n> ℹ️ **Test Suite Status**: tests: not executed — install \`devguard-action\` to enable.`;
-      }
-
-      if (outOfDiffFindings.length > 0) {
-        additionalNotesSection += `\n\n### 📌 Findings in Surrounding Code (Outside Modified Diff)\n*The following findings were detected in modified files but fall outside the changed diff lines:*\n\n` +
-          outOfDiffFindings
-            .map(
-              (f) => `- **${f.file_path}:${f.line}** [${f.severity.toUpperCase()}]: ${f.message}`
-            )
-            .join('\n');
-      }
-
-      if (lowConfidenceFindings.length > 0) {
-        additionalNotesSection += `\n\n### 🔍 Worth a Second Look (Heuristic / Low-Confidence Flags)\n*The following items were flagged by a single static heuristic without multi-tool corroboration. Human reviewer judgment recommended:*\n\n` +
-          lowConfidenceFindings
-            .map(
-              (f) => `- **${f.file_path}:${f.line}** (${f.tool_source}): ${f.message}`
-            )
-            .join('\n');
-      }
-
-      const hasHighConfidenceCritical = findings.some(
+      const hasHighConfidenceCritical = fingerprintedFindings.some(
         (f) => f.severity === 'critical' && f.confidence !== 'low'
       );
 
@@ -409,13 +744,8 @@ ${finding.suggested_fix ? `\`\`\`suggestion\n${finding.suggested_fix}\n\`\`\`` :
         pull_number: pullNumber,
         commit_id: commitSha,
         event: hasHighConfidenceCritical ? 'REQUEST_CHANGES' : 'COMMENT',
-        body: `## 🛡️ DevGuard AI Security & Quality Review
-
-${summaryText}${additionalNotesSection}
-
----
-*Autonomous Review by DevGuard AI with Multi-Tool Corroboration & Confidence Calibration.*`,
-        comments: comments.slice(0, 10), // Limit to top 10 inline comments to avoid API overflow
+        body: summaryBody,
+        comments: comments.slice(0, 10),
       });
 
       return true;

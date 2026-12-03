@@ -9,6 +9,7 @@ import {
 } from './types';
 import { MODELS } from '@/lib/config/models';
 import { logger } from '@/lib/observability/logger';
+import { redactSecrets } from '@/lib/security/redaction';
 
 export class GroqProvider implements LLMProvider {
   readonly providerLabel: string = MODELS.GROQ_LLAMA_70B.providerLabel;
@@ -36,30 +37,31 @@ export class GroqProvider implements LLMProvider {
 
     try {
       const groqMessages = messages.map((m) => {
+        const safeContent = redactSecrets(m.content || '');
         if (m.role === 'tool') {
           return {
             role: 'tool' as const,
-            content: m.content,
+            content: safeContent,
             tool_call_id: m.toolCallId || 'call_default',
           };
         }
         if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
           return {
             role: 'assistant' as const,
-            content: m.content || '',
+            content: safeContent,
             tool_calls: m.toolCalls.map((tc) => ({
               id: tc.id,
               type: 'function' as const,
               function: {
                 name: tc.name,
-                arguments: JSON.stringify(tc.arguments),
+                arguments: redactSecrets(JSON.stringify(tc.arguments)),
               },
             })),
           };
         }
         return {
           role: m.role as 'system' | 'user' | 'assistant',
-          content: m.content,
+          content: safeContent,
         };
       });
 
@@ -122,30 +124,31 @@ export class GroqProvider implements LLMProvider {
 
     try {
       const groqMessages = messages.map((m) => {
+        const safeContent = redactSecrets(m.content || '');
         if (m.role === 'tool') {
           return {
             role: 'tool' as const,
-            content: m.content,
+            content: safeContent,
             tool_call_id: m.toolCallId || 'call_default',
           };
         }
         if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
           return {
             role: 'assistant' as const,
-            content: m.content || '',
+            content: safeContent,
             tool_calls: m.toolCalls.map((tc) => ({
               id: tc.id,
               type: 'function' as const,
               function: {
                 name: tc.name,
-                arguments: JSON.stringify(tc.arguments),
+                arguments: redactSecrets(JSON.stringify(tc.arguments)),
               },
             })),
           };
         }
         return {
           role: m.role as 'system' | 'user' | 'assistant',
-          content: m.content,
+          content: safeContent,
         };
       });
 

@@ -1,6 +1,15 @@
 export type Severity = 'critical' | 'warning' | 'info';
-export type ReviewStatus = 'queued' | 'running' | 'completed' | 'failed' | 'timed_out' | 'pending';
+export type ReviewStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'completed_partial'
+  | 'failed'
+  | 'timed_out'
+  | 'cancelled'
+  | 'pending';
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
+export type InstallationStatus = 'active' | 'suspended' | 'deleted';
 
 export interface PaginationParams {
   limit?: number;
@@ -18,6 +27,8 @@ export interface Installation {
   id: string;
   github_installation_id: string;
   account_login: string;
+  status?: InstallationStatus;
+  suspended_at?: string | null;
   created_at: string;
 }
 
@@ -25,6 +36,8 @@ export interface Repo {
   id: string;
   installation_id: string;
   full_name: string;
+  github_repo_id?: number | null;
+  default_branch?: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -49,6 +62,12 @@ export interface ReviewRun {
   is_simulation: boolean;
   provider_used?: string | null;
   fallback_reason?: string | null;
+  total_chunks?: number;
+  completed_chunks?: number;
+  failed_chunks?: number;
+  analyzed_files?: string[];
+  skipped_files?: string[];
+  suppressed_count?: number;
   created_at: string;
 }
 
@@ -61,10 +80,38 @@ export interface Finding {
   message: string;
   suggested_fix: string | null;
   tool_source: string | null;
+  fingerprint?: string | null;
+  rule_id?: string | null;
   confidence?: ConfidenceLevel;
   corroboration_sources?: string[];
   human_judgment_recommended?: boolean;
   created_at?: string;
+}
+
+export interface ReviewChunk {
+  id: string;
+  review_run_id: string;
+  chunk_index: number;
+  files: string[];
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  findings: NewFinding[];
+  error_message?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+  created_at: string;
+}
+
+export interface PRInlineCommentRecord {
+  id: string;
+  repo_id: string;
+  pr_number: number;
+  fingerprint: string;
+  github_comment_id: number;
+  file_path: string;
+  line: number;
+  status: 'active' | 'resolved';
+  created_at: string;
+  resolved_at?: string | null;
 }
 
 export interface AgentTraceStep {

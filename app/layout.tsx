@@ -6,19 +6,19 @@ import './globals.css';
 const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-sans',
+  variable: '--font-inter',
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-mono',
+  variable: '--font-jetbrains-mono',
 });
 
 const siteUrl = 'https://dev-guard-ai.vercel.app';
 const title = 'DevGuard AI — Autonomous PR Security & Empirical Review Agent';
 const description =
-  'Autonomous pull request review agent that verifies code via AST static analysis, OSV.dev dependency vulnerability scans, and invariant assertions before AI synthesis.';
+  'Autonomous pull request review agent that verifies code via AST static analysis across 13 CWE classes, OSV.dev dependency scans, and invariant assertions before AI synthesis.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -70,8 +70,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="bg-[#090d16] text-slate-100 min-h-screen selection:bg-emerald-500/30 selection:text-emerald-300 font-sans antialiased text-base">
-        {/* Skip to Content for Screen Readers & Keyboard Users (WCAG AA) */}
+      <body className="bg-[#09090b] text-zinc-100 min-h-screen selection:bg-indigo-500/30 selection:text-indigo-200 font-sans antialiased text-base">
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>

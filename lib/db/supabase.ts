@@ -6,11 +6,15 @@ import {
   DisplayReviewRun,
   Finding,
   FindingsTimelinePoint,
+  Installation,
+  InstallationStatus,
   NewFinding,
   NewReviewRun,
+  PRInlineCommentRecord,
   PaginatedResult,
   PaginationParams,
   Repo,
+  ReviewChunk,
   ReviewStatus,
   ToolSourceBreakdown,
   TryRun,
@@ -596,54 +600,11 @@ export async function ensureRepoForInstallation(input: {
   githubInstallationId: string;
   accountLogin: string;
   fullName: string;
+  githubRepoId?: number;
+  defaultBranch?: string;
+  isActive?: boolean;
 }): Promise<Repo> {
-  const db = requireSupabaseAdmin();
-  const { data: existingInstallation, error: installationLookupError } = await db
-    .from('installations')
-    .select('*')
-    .eq('github_installation_id', input.githubInstallationId)
-    .maybeSingle();
-
-  if (installationLookupError) throw new Error(`Failed to look up GitHub installation: ${installationLookupError.message}`);
-
-  const installation =
-    existingInstallation ??
-    (
-      await db
-        .from('installations')
-        .insert({
-          github_installation_id: input.githubInstallationId,
-          account_login: input.accountLogin,
-        })
-        .select()
-        .single()
-    ).data;
-
-  if (!installation) throw new Error('Could not create GitHub installation row.');
-
-  const { data: existingRepo, error: repoLookupError } = await db
-    .from('repos')
-    .select('*')
-    .eq('installation_id', installation.id)
-    .eq('full_name', input.fullName)
-    .maybeSingle();
-
-  if (repoLookupError) throw new Error(`Failed to look up repository: ${repoLookupError.message}`);
-  if (existingRepo) return existingRepo as Repo;
-
-  const { data: createdRepo, error: createRepoError } = await db
-    .from('repos')
-    .insert({
-      installation_id: installation.id,
-      full_name: input.fullName,
-      is_active: true,
-    })
-    .select()
-    .single();
-
-  if (createRepoError) throw new Error(`Failed to create repository row: ${createRepoError.message}`);
-  if (!createdRepo) throw new Error('Could not create repository row.');
-  return createdRepo as Repo;
+  return upsertRepoForInstallation(input);
 }
 
 export async function findRepoByFullName(fullName: string): Promise<Repo | null> {
@@ -664,24 +625,36 @@ export async function findRepoByFullName(fullName: string): Promise<Repo | null>
 
 export async function findExistingReviewRun(repoId: string, prNumber: number, commitSha: string): Promise<DisplayReviewRun | null> {
   try {
-    const db = requireSupabaseAdmin();
-    const { data, error } = await db
-      .from('review_runs')
-      .select('*')
-      .eq('repo_id', repoId)
-      .eq('pr_number', prNumber)
-      .eq('commit_sha', commitSha)
-      .maybeSingle();
+    const db = getSupabaseAdmin();
+    if (db) {
+      const { data, error } = await db
+        .from('review_runs')
+        .select('*')
+        .eq('repo_id', repoId)
+        .eq('pr_number', prNumber)
+        .eq('commit_sha', commitSha)
+        .maybeSingle();
 
-    if (error) {
-      console.warn(`Idempotency check query failed: ${error.message}`);
-      return null;
+      if (error) {
+        console.warn(`Idempotency check query failed: ${error.message}`);
+      } else if (data) {
+        return data as DisplayReviewRun;
+      }
     }
-    return (data as DisplayReviewRun) ?? null;
   } catch (err) {
     console.warn('findExistingReviewRun fallback:', err);
-    return null;
   }
+
+  for (const entry of inMemorySimulations.values()) {
+    if (
+      entry.run.repo_id === repoId &&
+      entry.run.pr_number === prNumber &&
+      entry.run.commit_sha === commitSha
+    ) {
+      return entry.run;
+    }
+  }
+  return null;
 }
 
 const inMemoryDeliveries = new Set<string>();
@@ -786,6 +759,7 @@ export async function createReviewRunOnConflictDoNothing(
     completed_at: data.completed_at ?? null,
     created_at: new Date().toISOString(),
   };
+  inMemorySimulations.set(memoryRun.id, { run: memoryRun, findings: [] });
   return { created: true, reviewRun: memoryRun };
 }
 
@@ -816,12 +790,14 @@ export async function createReviewRun(data: NewReviewRun): Promise<DisplayReview
 }
 
 const VALID_STATE_TRANSITIONS: Record<ReviewStatus, ReviewStatus[]> = {
-  queued: ['running', 'failed'],
-  running: ['completed', 'failed', 'timed_out'],
-  pending: ['running', 'completed', 'failed'],
+  queued: ['running', 'failed', 'cancelled'],
+  running: ['completed', 'completed_partial', 'failed', 'timed_out', 'cancelled'],
+  pending: ['running', 'completed', 'completed_partial', 'failed', 'cancelled'],
   completed: [],
+  completed_partial: [],
   failed: [],
   timed_out: [],
+  cancelled: [],
 };
 
 export async function transitionReviewRunState(
@@ -836,6 +812,11 @@ export async function transitionReviewRunState(
     finishedAt?: string | null;
     toolCallsCount?: number;
     agentTrace?: AgentTraceStep[];
+    providerUsed?: string | null;
+    fallbackReason?: string | null;
+    analyzedFiles?: string[];
+    skippedFiles?: string[];
+    suppressedCount?: number;
   }
 ): Promise<{ success: boolean; run: DisplayReviewRun | null; reason?: string }> {
   const db = getSupabaseAdmin();
@@ -884,7 +865,13 @@ export async function transitionReviewRunState(
   if (targetStatus === 'running') {
     updates.started_at = details?.startedAt ?? currentRun.started_at ?? nowIso;
     if (details?.attempt !== undefined) updates.attempt = details.attempt;
-  } else if (targetStatus === 'completed' || targetStatus === 'failed' || targetStatus === 'timed_out') {
+  } else if (
+    targetStatus === 'completed' ||
+    targetStatus === 'completed_partial' ||
+    targetStatus === 'failed' ||
+    targetStatus === 'timed_out' ||
+    targetStatus === 'cancelled'
+  ) {
     updates.finished_at = details?.finishedAt ?? nowIso;
     updates.completed_at = details?.finishedAt ?? nowIso;
   }
@@ -894,6 +881,11 @@ export async function transitionReviewRunState(
   if (details?.correlationId !== undefined) updates.correlation_id = details.correlationId;
   if (details?.toolCallsCount !== undefined) updates.tool_calls_count = details.toolCallsCount;
   if (details?.agentTrace !== undefined) updates.agent_trace = details.agentTrace;
+  if (details?.providerUsed !== undefined) updates.provider_used = details.providerUsed;
+  if (details?.fallbackReason !== undefined) updates.fallback_reason = details.fallbackReason;
+  if (details?.analyzedFiles !== undefined) updates.analyzed_files = details.analyzedFiles;
+  if (details?.skippedFiles !== undefined) updates.skipped_files = details.skippedFiles;
+  if (details?.suppressedCount !== undefined) updates.suppressed_count = details.suppressedCount;
 
   if (db) {
     try {
@@ -1010,7 +1002,7 @@ export async function runDataRetentionCleanup(): Promise<{
 export async function saveFindings(findings: NewFinding[]): Promise<Finding[]> {
   if (findings.length === 0) return [];
 
-  const db = requireSupabaseAdmin();
+  const db = getSupabaseAdmin();
   const insertData = findings.map((finding) => ({
     review_run_id: finding.review_run_id,
     severity: finding.severity,
@@ -1019,11 +1011,27 @@ export async function saveFindings(findings: NewFinding[]): Promise<Finding[]> {
     message: finding.message,
     suggested_fix: finding.suggested_fix,
     tool_source: finding.tool_source,
+    fingerprint: finding.fingerprint ?? null,
+    rule_id: finding.rule_id ?? null,
   }));
 
-  const { data, error } = await db.from('findings').insert(insertData).select();
-  if (error) throw new Error(`Failed to save findings: ${error.message}`);
-  return (data ?? []) as Finding[];
+  if (db) {
+    const { data, error } = await db.from('findings').insert(insertData).select();
+    if (error) throw new Error(`Failed to save findings: ${error.message}`);
+    return (data ?? []) as Finding[];
+  }
+
+  // In-memory fallback for tests/local dev without Supabase
+  const saved: Finding[] = insertData.map((f, idx) => ({
+    id: `mem-finding-${Date.now()}-${idx}`,
+    ...f,
+    created_at: new Date().toISOString(),
+  }));
+  const existing = inMemorySimulations.get(findings[0].review_run_id);
+  if (existing) {
+    existing.findings.push(...saved);
+  }
+  return saved;
 }
 
 export async function createTryRun(input: {
@@ -1232,3 +1240,715 @@ export async function getTryRunsBySession(sessionId: string, limit = 20): Promis
   return matchingInMemory;
 }
 
+
+// ============================================================================
+// PHASE A: LIFECYCLE, CHUNK FAN-OUT, & COMMENT UPSERT HELPERS
+// ============================================================================
+
+export const inMemoryInstallations = new Map<string, Installation>();
+export const inMemoryRepos = new Map<string, Repo>();
+export const inMemoryChunks = new Map<string, ReviewChunk[]>();
+export const inMemoryPrSummaryComments = new Map<string, number>();
+export const inMemoryPrInlineComments = new Map<string, PRInlineCommentRecord[]>();
+
+function prKey(repoId: string, prNumber: number): string {
+  return `${repoId}:${prNumber}`;
+}
+
+export async function upsertInstallation(input: {
+  githubInstallationId: string;
+  accountLogin: string;
+  status?: InstallationStatus;
+}): Promise<Installation> {
+  const status = input.status ?? 'active';
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data: existing } = await db
+      .from('installations')
+      .select('*')
+      .eq('github_installation_id', input.githubInstallationId)
+      .maybeSingle();
+
+    if (existing) {
+      const { data: updated, error } = await db
+        .from('installations')
+        .update({
+          account_login: input.accountLogin.toLowerCase(),
+          status,
+          suspended_at: status === 'suspended' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existing.id)
+        .select()
+        .single();
+      if (!error && updated) return updated as Installation;
+    } else {
+      const { data: created, error } = await db
+        .from('installations')
+        .insert({
+          github_installation_id: input.githubInstallationId,
+          account_login: input.accountLogin.toLowerCase(),
+          status,
+          suspended_at: status === 'suspended' ? new Date().toISOString() : null,
+        })
+        .select()
+        .single();
+      if (!error && created) return created as Installation;
+    }
+  }
+
+  const existingMem = inMemoryInstallations.get(input.githubInstallationId);
+  const inst: Installation = {
+    id: existingMem?.id ?? `inst-${input.githubInstallationId}`,
+    github_installation_id: input.githubInstallationId,
+    account_login: input.accountLogin.toLowerCase(),
+    status,
+    suspended_at: status === 'suspended' ? new Date().toISOString() : null,
+    created_at: existingMem?.created_at ?? new Date().toISOString(),
+  };
+  inMemoryInstallations.set(input.githubInstallationId, inst);
+  return inst;
+}
+
+export async function getInstallationByGithubId(githubInstallationId: string): Promise<Installation | null> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data, error } = await db
+      .from('installations')
+      .select('*')
+      .eq('github_installation_id', githubInstallationId)
+      .maybeSingle();
+    if (!error && data) return data as Installation;
+  }
+  return inMemoryInstallations.get(githubInstallationId) ?? null;
+}
+
+export async function updateInstallationStatus(
+  githubInstallationId: string,
+  status: InstallationStatus
+): Promise<Installation | null> {
+  const db = getSupabaseAdmin();
+  const suspendedAt = status === 'suspended' ? new Date().toISOString() : null;
+  if (db) {
+    const { data, error } = await db
+      .from('installations')
+      .update({
+        status,
+        suspended_at: suspendedAt,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('github_installation_id', githubInstallationId)
+      .select()
+      .maybeSingle();
+    if (!error && data) return data as Installation;
+  }
+  const existing = inMemoryInstallations.get(githubInstallationId);
+  if (existing) {
+    const updated: Installation = { ...existing, status, suspended_at: suspendedAt };
+    inMemoryInstallations.set(githubInstallationId, updated);
+    return updated;
+  }
+  return null;
+}
+
+export async function upsertRepoForInstallation(input: {
+  githubInstallationId: string;
+  accountLogin: string;
+  fullName: string;
+  githubRepoId?: number;
+  defaultBranch?: string;
+  isActive?: boolean;
+}): Promise<Repo> {
+  const isActive = input.isActive ?? true;
+  const db = getSupabaseAdmin();
+  if (db) {
+    const inst = await upsertInstallation({
+      githubInstallationId: input.githubInstallationId,
+      accountLogin: input.accountLogin,
+    });
+    const { data: existingRepo } = await db
+      .from('repos')
+      .select('*')
+      .eq('installation_id', inst.id)
+      .eq('full_name', input.fullName)
+      .maybeSingle();
+
+    if (existingRepo) {
+      const { data: updated, error } = await db
+        .from('repos')
+        .update({
+          is_active: isActive,
+          github_repo_id: input.githubRepoId ?? existingRepo.github_repo_id,
+          default_branch: input.defaultBranch ?? existingRepo.default_branch,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingRepo.id)
+        .select()
+        .single();
+      if (!error && updated) return updated as Repo;
+    } else {
+      const { data: created, error } = await db
+        .from('repos')
+        .insert({
+          installation_id: inst.id,
+          full_name: input.fullName,
+          github_repo_id: input.githubRepoId ?? null,
+          default_branch: input.defaultBranch ?? 'main',
+          is_active: isActive,
+        })
+        .select()
+        .single();
+      if (!error && created) return created as Repo;
+    }
+  }
+
+  const inst = await upsertInstallation({
+    githubInstallationId: input.githubInstallationId,
+    accountLogin: input.accountLogin,
+  });
+  const key = `${inst.id}:${input.fullName}`;
+  const existingMem = inMemoryRepos.get(key);
+  const repo: Repo = {
+    id: existingMem?.id ?? `repo-${input.fullName.replace(/[^a-zA-Z0-9]/g, '-')}`,
+    installation_id: inst.id,
+    full_name: input.fullName,
+    github_repo_id: input.githubRepoId ?? existingMem?.github_repo_id ?? null,
+    default_branch: input.defaultBranch ?? existingMem?.default_branch ?? 'main',
+    is_active: isActive,
+    created_at: existingMem?.created_at ?? new Date().toISOString(),
+  };
+  inMemoryRepos.set(key, repo);
+  return repo;
+}
+
+export async function deactivateReposByInstallation(githubInstallationId: string): Promise<string[]> {
+  const deactivatedRepoIds: string[] = [];
+  const db = getSupabaseAdmin();
+  if (db) {
+    const inst = await getInstallationByGithubId(githubInstallationId);
+    if (inst) {
+      const { data } = await db
+        .from('repos')
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq('installation_id', inst.id)
+        .select('id');
+      if (data) {
+        for (const r of data) deactivatedRepoIds.push(r.id);
+      }
+    }
+  }
+  const instId = `inst-${githubInstallationId}`;
+  for (const [k, repo] of inMemoryRepos.entries()) {
+    if (repo.installation_id === instId || repo.installation_id === githubInstallationId) {
+      inMemoryRepos.set(k, { ...repo, is_active: false });
+      deactivatedRepoIds.push(repo.id);
+    }
+  }
+  return deactivatedRepoIds;
+}
+
+export async function deactivateReposByNames(
+  githubInstallationId: string,
+  fullNames: string[]
+): Promise<string[]> {
+  if (fullNames.length === 0) return [];
+  const deactivatedIds: string[] = [];
+  const db = getSupabaseAdmin();
+  if (db) {
+    const inst = await getInstallationByGithubId(githubInstallationId);
+    if (inst) {
+      const { data } = await db
+        .from('repos')
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq('installation_id', inst.id)
+        .in('full_name', fullNames)
+        .select('id');
+      if (data) {
+        for (const r of data) deactivatedIds.push(r.id);
+      }
+    }
+  }
+  for (const [k, repo] of inMemoryRepos.entries()) {
+    if (fullNames.includes(repo.full_name)) {
+      inMemoryRepos.set(k, { ...repo, is_active: false });
+      deactivatedIds.push(repo.id);
+    }
+  }
+  return deactivatedIds;
+}
+
+export async function renameOrTransferRepo(input: {
+  oldFullName: string;
+  newFullName: string;
+  githubRepoId?: number;
+  newGithubInstallationId?: string;
+  newAccountLogin?: string;
+}): Promise<Repo | null> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    let query = db.from('repos').select('*');
+    if (input.githubRepoId) {
+      query = query.eq('github_repo_id', input.githubRepoId);
+    } else {
+      query = query.eq('full_name', input.oldFullName);
+    }
+    const { data: existing } = await query.maybeSingle();
+
+    if (existing) {
+      let targetInstallationId = existing.installation_id;
+      if (input.newGithubInstallationId && input.newAccountLogin) {
+        const inst = await upsertInstallation({
+          githubInstallationId: input.newGithubInstallationId,
+          accountLogin: input.newAccountLogin,
+        });
+        targetInstallationId = inst.id;
+      }
+      const { data: updated, error } = await db
+        .from('repos')
+        .update({
+          full_name: input.newFullName,
+          installation_id: targetInstallationId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existing.id)
+        .select()
+        .single();
+      if (!error && updated) return updated as Repo;
+    }
+  }
+
+  for (const [k, repo] of inMemoryRepos.entries()) {
+    if (
+      (input.githubRepoId && repo.github_repo_id === input.githubRepoId) ||
+      repo.full_name === input.oldFullName
+    ) {
+      let installationId = repo.installation_id;
+      if (input.newGithubInstallationId && input.newAccountLogin) {
+        const inst = await upsertInstallation({
+          githubInstallationId: input.newGithubInstallationId,
+          accountLogin: input.newAccountLogin,
+        });
+        installationId = inst.id;
+      }
+      const updated: Repo = {
+        ...repo,
+        full_name: input.newFullName,
+        installation_id: installationId,
+      };
+      inMemoryRepos.delete(k);
+      inMemoryRepos.set(`${installationId}:${input.newFullName}`, updated);
+      return updated;
+    }
+  }
+  return null;
+}
+
+export async function cancelInFlightRunsForPr(
+  repoId: string,
+  prNumber: number,
+  reason: string,
+  excludeCommitSha?: string
+): Promise<string[]> {
+  const cancelledIds: string[] = [];
+  const inFlightStatuses: ReviewStatus[] = ['queued', 'running', 'pending'];
+  const nowIso = new Date().toISOString();
+
+  const db = getSupabaseAdmin();
+  if (db) {
+    let query = db
+      .from('review_runs')
+      .select('id, commit_sha')
+      .eq('repo_id', repoId)
+      .eq('pr_number', prNumber)
+      .in('status', inFlightStatuses);
+
+    if (excludeCommitSha) {
+      query = query.neq('commit_sha', excludeCommitSha);
+    }
+
+    const { data: runs } = await query;
+    if (runs && runs.length > 0) {
+      for (const r of runs) {
+        const res = await transitionReviewRunState(r.id, 'cancelled', {
+          finishedAt: nowIso,
+          errorCode: 'CANCELLED',
+          errorMessage: reason,
+        });
+        if (res.success) cancelledIds.push(r.id);
+      }
+    }
+  }
+
+  for (const [id, entry] of inMemorySimulations.entries()) {
+    if (
+      entry.run.repo_id === repoId &&
+      entry.run.pr_number === prNumber &&
+      inFlightStatuses.includes(entry.run.status) &&
+      (!excludeCommitSha || entry.run.commit_sha !== excludeCommitSha)
+    ) {
+      inMemorySimulations.set(id, {
+        ...entry,
+        run: {
+          ...entry.run,
+          status: 'cancelled',
+          finished_at: nowIso,
+          completed_at: nowIso,
+          error_code: 'CANCELLED',
+          error_message: reason,
+        },
+      });
+      cancelledIds.push(id);
+    }
+  }
+
+  return cancelledIds;
+}
+
+export async function cancelInFlightRunsForRepos(
+  repoIds: string[],
+  reason: string
+): Promise<string[]> {
+  if (repoIds.length === 0) return [];
+  const cancelledIds: string[] = [];
+  const inFlightStatuses: ReviewStatus[] = ['queued', 'running', 'pending'];
+  const nowIso = new Date().toISOString();
+
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data: runs } = await db
+      .from('review_runs')
+      .select('id')
+      .in('repo_id', repoIds)
+      .in('status', inFlightStatuses);
+
+    if (runs) {
+      for (const r of runs) {
+        const res = await transitionReviewRunState(r.id, 'cancelled', {
+          finishedAt: nowIso,
+          errorCode: 'CANCELLED',
+          errorMessage: reason,
+        });
+        if (res.success) cancelledIds.push(r.id);
+      }
+    }
+  }
+
+  for (const [id, entry] of inMemorySimulations.entries()) {
+    if (repoIds.includes(entry.run.repo_id) && inFlightStatuses.includes(entry.run.status)) {
+      inMemorySimulations.set(id, {
+        ...entry,
+        run: {
+          ...entry.run,
+          status: 'cancelled',
+          finished_at: nowIso,
+          completed_at: nowIso,
+          error_code: 'CANCELLED',
+          error_message: reason,
+        },
+      });
+      cancelledIds.push(id);
+    }
+  }
+
+  return cancelledIds;
+}
+
+// ============================================================================
+// CHUNK FAN-OUT & ATOMIC REDUCER COORDINATION
+// ============================================================================
+
+export async function initReviewChunks(
+  reviewRunId: string,
+  chunks: string[][],
+  analyzedFiles: string[],
+  skippedFiles: string[]
+): Promise<void> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    await db
+      .from('review_runs')
+      .update({
+        total_chunks: chunks.length,
+        completed_chunks: 0,
+        failed_chunks: 0,
+        analyzed_files: analyzedFiles,
+        skipped_files: skippedFiles,
+        reducer_claimed_at: null,
+      })
+      .eq('id', reviewRunId);
+
+    if (chunks.length > 0) {
+      const rows = chunks.map((files, index) => ({
+        review_run_id: reviewRunId,
+        chunk_index: index,
+        files,
+        status: 'queued',
+      }));
+      await db.from('review_chunks').upsert(rows, { onConflict: 'review_run_id,chunk_index' });
+    }
+    return;
+  }
+
+  const memChunks: ReviewChunk[] = chunks.map((files, index) => ({
+    id: `chunk-${reviewRunId}-${index}`,
+    review_run_id: reviewRunId,
+    chunk_index: index,
+    files,
+    status: 'queued',
+    findings: [],
+    created_at: new Date().toISOString(),
+  }));
+  inMemoryChunks.set(reviewRunId, memChunks);
+  const sim = inMemorySimulations.get(reviewRunId);
+  if (sim) {
+    sim.run.total_chunks = chunks.length;
+    sim.run.completed_chunks = 0;
+    sim.run.failed_chunks = 0;
+    sim.run.analyzed_files = analyzedFiles;
+    sim.run.skipped_files = skippedFiles;
+  }
+}
+
+export async function completeReviewChunkAtomic(
+  reviewRunId: string,
+  chunkIndex: number,
+  status: 'completed' | 'failed',
+  findings: NewFinding[],
+  errorMessage?: string
+): Promise<{
+  found: boolean;
+  alreadyFinished: boolean;
+  totalChunks: number;
+  completedChunks: number;
+  failedChunks: number;
+  shouldReduce: boolean;
+}> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data, error } = await db.rpc('complete_review_chunk_atomic', {
+      p_run_id: reviewRunId,
+      p_chunk_index: chunkIndex,
+      p_status: status,
+      p_findings: findings,
+      p_error_message: errorMessage ?? null,
+    });
+    if (!error && data) {
+      return {
+        found: Boolean(data.found),
+        alreadyFinished: Boolean(data.already_finished),
+        totalChunks: Number(data.total_chunks ?? 0),
+        completedChunks: Number(data.completed_chunks ?? 0),
+        failedChunks: Number(data.failed_chunks ?? 0),
+        shouldReduce: Boolean(data.should_reduce),
+      };
+    }
+  }
+
+  const chunks = inMemoryChunks.get(reviewRunId);
+  if (!chunks) {
+    return {
+      found: false,
+      alreadyFinished: false,
+      totalChunks: 0,
+      completedChunks: 0,
+      failedChunks: 0,
+      shouldReduce: false,
+    };
+  }
+  const chunk = chunks.find((c) => c.chunk_index === chunkIndex);
+  if (!chunk) {
+    return {
+      found: false,
+      alreadyFinished: false,
+      totalChunks: chunks.length,
+      completedChunks: 0,
+      failedChunks: 0,
+      shouldReduce: false,
+    };
+  }
+  if (chunk.status === 'completed' || chunk.status === 'failed') {
+    const completedChunks = chunks.filter((c) => c.status === 'completed').length;
+    const failedChunks = chunks.filter((c) => c.status === 'failed').length;
+    return {
+      found: true,
+      alreadyFinished: true,
+      totalChunks: chunks.length,
+      completedChunks,
+      failedChunks,
+      shouldReduce: false,
+    };
+  }
+
+  chunk.status = status;
+  chunk.findings = findings;
+  chunk.error_message = errorMessage ?? null;
+  chunk.finished_at = new Date().toISOString();
+
+  const completedChunks = chunks.filter((c) => c.status === 'completed').length;
+  const failedChunks = chunks.filter((c) => c.status === 'failed').length;
+  const allDone = completedChunks + failedChunks >= chunks.length;
+
+  const sim = inMemorySimulations.get(reviewRunId);
+  let shouldReduce = allDone;
+  if (sim) {
+    sim.run.completed_chunks = completedChunks;
+    sim.run.failed_chunks = failedChunks;
+    if ((sim.run as unknown as { _reducerClaimed?: boolean })._reducerClaimed) {
+      shouldReduce = false;
+    } else if (allDone) {
+      (sim.run as unknown as { _reducerClaimed?: boolean })._reducerClaimed = true;
+    }
+  }
+
+  return {
+    found: true,
+    alreadyFinished: false,
+    totalChunks: chunks.length,
+    completedChunks,
+    failedChunks,
+    shouldReduce,
+  };
+}
+
+export async function getReviewChunks(reviewRunId: string): Promise<ReviewChunk[]> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data, error } = await db
+      .from('review_chunks')
+      .select('*')
+      .eq('review_run_id', reviewRunId)
+      .order('chunk_index', { ascending: true });
+    if (!error && data) return data as ReviewChunk[];
+  }
+  return inMemoryChunks.get(reviewRunId) ?? [];
+}
+
+// ============================================================================
+// PR COMMENT UPSERT & INLINE FINGERPRINT PERSISTENCE
+// ============================================================================
+
+export async function getStoredSummaryCommentId(repoId: string, prNumber: number): Promise<number | null> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data, error } = await db
+      .from('pr_comments')
+      .select('summary_comment_id')
+      .eq('repo_id', repoId)
+      .eq('pr_number', prNumber)
+      .maybeSingle();
+    if (!error && data?.summary_comment_id) {
+      return Number(data.summary_comment_id);
+    }
+  }
+  return inMemoryPrSummaryComments.get(prKey(repoId, prNumber)) ?? null;
+}
+
+export async function upsertStoredSummaryCommentId(
+  repoId: string,
+  prNumber: number,
+  commentId: number
+): Promise<void> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    await db
+      .from('pr_comments')
+      .upsert(
+        {
+          repo_id: repoId,
+          pr_number: prNumber,
+          summary_comment_id: commentId,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'repo_id,pr_number' }
+      );
+  }
+  inMemoryPrSummaryComments.set(prKey(repoId, prNumber), commentId);
+}
+
+export async function getActiveInlineComments(
+  repoId: string,
+  prNumber: number
+): Promise<PRInlineCommentRecord[]> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    const { data, error } = await db
+      .from('pr_inline_comments')
+      .select('*')
+      .eq('repo_id', repoId)
+      .eq('pr_number', prNumber)
+      .eq('status', 'active');
+    if (!error && data) return data as PRInlineCommentRecord[];
+  }
+  const list = inMemoryPrInlineComments.get(prKey(repoId, prNumber)) ?? [];
+  return list.filter((c) => c.status === 'active');
+}
+
+export async function upsertInlineCommentRecord(input: {
+  repoId: string;
+  prNumber: number;
+  fingerprint: string;
+  githubCommentId: number;
+  filePath: string;
+  line: number;
+}): Promise<void> {
+  const db = getSupabaseAdmin();
+  if (db) {
+    await db.from('pr_inline_comments').upsert(
+      {
+        repo_id: input.repoId,
+        pr_number: input.prNumber,
+        fingerprint: input.fingerprint,
+        github_comment_id: input.githubCommentId,
+        file_path: input.filePath,
+        line: input.line,
+        status: 'active',
+        resolved_at: null,
+      },
+      { onConflict: 'repo_id,pr_number,fingerprint' }
+    );
+  }
+  const key = prKey(input.repoId, input.prNumber);
+  const list = inMemoryPrInlineComments.get(key) ?? [];
+  const idx = list.findIndex((c) => c.fingerprint === input.fingerprint);
+  const record: PRInlineCommentRecord = {
+    id: idx >= 0 ? list[idx].id : `inline-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    repo_id: input.repoId,
+    pr_number: input.prNumber,
+    fingerprint: input.fingerprint,
+    github_comment_id: input.githubCommentId,
+    file_path: input.filePath,
+    line: input.line,
+    status: 'active',
+    created_at: idx >= 0 ? list[idx].created_at : new Date().toISOString(),
+    resolved_at: null,
+  };
+  if (idx >= 0) list[idx] = record;
+  else list.push(record);
+  inMemoryPrInlineComments.set(key, list);
+}
+
+export async function markInlineCommentsResolved(
+  repoId: string,
+  prNumber: number,
+  fingerprints: string[]
+): Promise<void> {
+  if (fingerprints.length === 0) return;
+  const nowIso = new Date().toISOString();
+  const db = getSupabaseAdmin();
+  if (db) {
+    await db
+      .from('pr_inline_comments')
+      .update({ status: 'resolved', resolved_at: nowIso })
+      .eq('repo_id', repoId)
+      .eq('pr_number', prNumber)
+      .in('fingerprint', fingerprints);
+  }
+  const key = prKey(repoId, prNumber);
+  const list = inMemoryPrInlineComments.get(key) ?? [];
+  for (const c of list) {
+    if (fingerprints.includes(c.fingerprint)) {
+      c.status = 'resolved';
+      c.resolved_at = nowIso;
+    }
+  }
+}

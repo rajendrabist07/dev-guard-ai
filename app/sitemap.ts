@@ -1,39 +1,38 @@
 import type { MetadataRoute } from 'next';
 
 const siteUrl = 'https://dev-guard-ai.vercel.app';
+const LAST_MODIFIED = new Date('2026-12-03T00:00:00.000Z');
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-
   return [
     {
       url: siteUrl,
-      lastModified: now,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 1,
     },
     {
       url: `${siteUrl}/try`,
-      lastModified: now,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      url: `${siteUrl}/dashboard`,
-      lastModified: now,
+      url: `${siteUrl}/api/docs`,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.7,
     },
     {
-      url: `${siteUrl}/login`,
-      lastModified: now,
+      url: `${siteUrl}/privacy`,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
-      url: `${siteUrl}/observability`,
-      lastModified: now,
-      changeFrequency: 'weekly',
+      url: `${siteUrl}/login`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: 'monthly',
       priority: 0.5,
     },
   ];

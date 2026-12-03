@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.0] - 2026-12-03 — Production Hardening, Large-PR Fan-out, Design System & SEO
+
+### Phase A (Backend)
+- **Lifecycle Webhooks:** Added idempotent handlers in `/api/webhooks/github` for `installation` (`created`, `deleted`, `suspend`, `unsuspend`), `installation_repositories` (`added`, `removed`), `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`, `closed`), `repository` (`renamed`, `transferred`), and `github_app_authorization` (`revoked`), with installation token cache invalidation.
+- **Large-PR Fan-out & Budgets:** Paginated `pulls/{n}/files`, prioritized security-sensitive paths, fanned out PRs `> 15` files into QStash chunks with `deduplicationId` and per-installation `flowControl`, added `completed_partial` & `cancelled` states, atomic chunk completion + reducer, and daily per-installation LLM budget degradation.
+- **GitHub Reporting & Privacy:** Added Check Runs per head SHA (`action_required` on critical findings), single summary PR comment upserted via `PATCH` (`<!-- devguard-review-marker -->`), fingerprint-based inline deduplication & resolution, and mandatory secret redaction before Groq/Gemini and GitHub comments.
+- **Watchdog, `.devguard.yml`, & Model Canary:** Added `timingSafeEqual` for `CRON_SECRET`, QStash 5-minute watchdog schedule support, base-branch-only `.devguard.yml` (Zod strict, ReDoS-safe globs, never disables criticals), and `npm run models:check` canary.
+
+### Phase B & C (Design, Frontend, SEO & Acceptance)
+- **Neutral Dark System:** Rebuilt palette on neutral near-black (`#09090b`), 1px `rgba(255,255,255,0.08)` borders, Indigo brand accent distinct from semantic pass green, `Inter` + `JetBrains Mono` via `next/font`, and custom diff-gutter `BrandMark` & `PipelineDiagram` SVGs.
+- **Build-Time Landing Scenarios & Eval Ledger:** Generated real analyzer outputs at build time (`scripts/generate-landing-fixtures.ts`) with `/try?scenario=` deep links, replaced big-number stats with the `evals/results.json` ledger table, listed all 13 CWE classes, SSR'd FAQ answers, and added `/privacy`.
+- **Workbench, `/api/docs`, OG, & SEO:** Added `Cmd/Ctrl+Enter` and Vulnerable vs Suggested Patch diff in `/try`, strict `'self'` CSP live Try Request workbench in `/api/docs`, flex-only build-time `opengraph-image`, cleaned `sitemap.xml`/`robots.txt`, and removed `offers` from `SoftwareApplication` JSON-LD.
+
+---
+
 ## [2.0.0] - 2026-11-25 — Production Hardening, Durable Pipeline, Real AST & Phase 9 Acceptance
 
 ### Security & Authentication (Phase 2)

@@ -111,7 +111,8 @@ describe('lib/jobs/review-pipeline.ts', () => {
       'Security analysis clean.',
       expect.any(String),
       expect.anything(),
-      'tests: not executed — install devguard-action to enable'
+      'tests: not executed — install devguard-action to enable',
+      expect.any(Object)
     );
 
     expect(supabaseDb.saveFindings).toHaveBeenCalled();
@@ -231,7 +232,8 @@ describe('lib/jobs/review-pipeline.ts', () => {
       'Findings detected.',
       expect.any(String),
       expect.anything(),
-      'tests: executed (npm test passed in 1500ms)'
+      'tests: executed (npm test passed in 1500ms)',
+      expect.any(Object)
     );
   });
 
@@ -296,7 +298,8 @@ describe('lib/jobs/review-pipeline.ts', () => {
       'Clean',
       expect.any(String),
       expect.anything(),
-      'tests: executed (npm test failed with exit code 1)'
+      'tests: executed (npm test failed with exit code 1)',
+      expect.any(Object)
     );
   });
 

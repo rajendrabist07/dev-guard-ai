@@ -291,3 +291,16 @@ export async function requireReviewRunAccess(
   await requireRepoAccess(run.repo_id, req, internalContext);
   return { run, findings };
 }
+
+/**
+ * Checks whether an authenticated user is an administrator (via DEVGUARD_ADMIN_LOGINS).
+ */
+export function isAdminUser(user?: AuthUser | null): boolean {
+  if (!user?.githubLogin) return false;
+  const raw = process.env.DEVGUARD_ADMIN_LOGINS || '';
+  const admins = raw
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return admins.includes(user.githubLogin.toLowerCase());
+}
