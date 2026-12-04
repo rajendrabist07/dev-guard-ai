@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { invalidateInstallationTokenCache, verifyGitHubWebhook } from '@/lib/github/client';
+import { syncInstallationReposById } from '@/lib/github/sync';
 import {
   cancelInFlightRunsForPr,
   cancelInFlightRunsForRepos,
@@ -155,16 +156,21 @@ async function handleInstallationEvent(
     const repos = Array.isArray(payload.repositories)
       ? (payload.repositories as Array<{ id?: number; full_name?: string }>)
       : [];
-    for (const r of repos) {
-      if (r.full_name) {
-        await upsertRepoForInstallation({
-          githubInstallationId: instKey,
-          accountLogin,
-          fullName: r.full_name,
-          githubRepoId: r.id,
-          isActive: true,
-        });
+    if (repos.length > 0) {
+      for (const r of repos) {
+        if (r.full_name) {
+          await upsertRepoForInstallation({
+            githubInstallationId: instKey,
+            accountLogin,
+            fullName: r.full_name,
+            githubRepoId: r.id,
+            isActive: true,
+          });
+        }
       }
+    } else {
+      // When "All repositories" is selected or repositories list is omitted, fetch via App API
+      await syncInstallationReposById(installationId, accountLogin).catch(() => {});
     }
     return NextResponse.json({ status: 'ok', event: 'installation.created', installationId }, { status: 200 });
   }

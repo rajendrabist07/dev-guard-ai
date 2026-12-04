@@ -134,9 +134,14 @@ function extractVerifiedGitHubIdentity(user: {
 
   if (githubIdentity) {
     const data = githubIdentity.identity_data || {};
+    const rawLogin =
+      (typeof data.user_name === 'string' && data.user_name) ||
+      (typeof data.preferred_username === 'string' && data.preferred_username) ||
+      (typeof data.login === 'string' && data.login) ||
+      undefined;
     return {
       githubId: String(data.sub || githubIdentity.id || ''),
-      githubLogin: typeof data.user_name === 'string' ? data.user_name.toLowerCase() : undefined,
+      githubLogin: rawLogin ? rawLogin.toLowerCase() : undefined,
     };
   }
 

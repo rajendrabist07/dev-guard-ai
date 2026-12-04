@@ -58,11 +58,11 @@ export default function DashboardPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  const loadData = async () => {
+  const loadData = async (sync = false) => {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch('/api/dashboard', { cache: 'no-store' });
+      const res = await fetch(sync ? '/api/dashboard?sync=1' : '/api/dashboard', { cache: 'no-store' });
       const data = (await res.json()) as DashboardData | { error: string };
       if (!res.ok) {
         throw new Error('error' in data ? data.error : 'Dashboard data could not be loaded.');
@@ -168,7 +168,7 @@ export default function DashboardPage() {
           <div className="flex items-center space-x-3">
             <Button
               variant="outline"
-              onClick={loadData}
+              onClick={() => loadData(true)}
               disabled={loading}
               className="p-2.5 min-h-[44px] min-w-[44px]"
               aria-label="Refresh Dashboard Data"

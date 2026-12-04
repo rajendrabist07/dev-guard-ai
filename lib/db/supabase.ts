@@ -1282,6 +1282,15 @@ export async function upsertInstallation(input: {
         .select()
         .single();
       if (!error && updated) return updated as Installation;
+
+      // Fallback if Phase A migration columns (status/suspended_at/updated_at) are not yet applied
+      const { data: baseUpdated, error: baseErr } = await db
+        .from('installations')
+        .update({ account_login: input.accountLogin.toLowerCase() })
+        .eq('id', existing.id)
+        .select()
+        .single();
+      if (!baseErr && baseUpdated) return baseUpdated as Installation;
     } else {
       const { data: created, error } = await db
         .from('installations')
@@ -1294,6 +1303,17 @@ export async function upsertInstallation(input: {
         .select()
         .single();
       if (!error && created) return created as Installation;
+
+      // Fallback to base schema columns
+      const { data: baseCreated, error: baseErr } = await db
+        .from('installations')
+        .insert({
+          github_installation_id: input.githubInstallationId,
+          account_login: input.accountLogin.toLowerCase(),
+        })
+        .select()
+        .single();
+      if (!baseErr && baseCreated) return baseCreated as Installation;
     }
   }
 
@@ -1386,6 +1406,14 @@ export async function upsertRepoForInstallation(input: {
         .select()
         .single();
       if (!error && updated) return updated as Repo;
+
+      const { data: baseUpdated, error: baseErr } = await db
+        .from('repos')
+        .update({ is_active: isActive })
+        .eq('id', existingRepo.id)
+        .select()
+        .single();
+      if (!baseErr && baseUpdated) return baseUpdated as Repo;
     } else {
       const { data: created, error } = await db
         .from('repos')
@@ -1399,6 +1427,17 @@ export async function upsertRepoForInstallation(input: {
         .select()
         .single();
       if (!error && created) return created as Repo;
+
+      const { data: baseCreated, error: baseErr } = await db
+        .from('repos')
+        .insert({
+          installation_id: inst.id,
+          full_name: input.fullName,
+          is_active: isActive,
+        })
+        .select()
+        .single();
+      if (!baseErr && baseCreated) return baseCreated as Repo;
     }
   }
 
