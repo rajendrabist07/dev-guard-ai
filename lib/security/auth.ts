@@ -42,8 +42,27 @@ export interface AuthContext {
   accessibleInstallationIds?: string[];
 }
 
+function decodeSupabaseCookieValue(raw: string): string | null {
+  try {
+    let decoded = decodeURIComponent(raw);
+    if (decoded.startsWith('base64-')) {
+      const b64 = decoded.slice('base64-'.length).replace(/-/g, '+').replace(/_/g, '/');
+      decoded = Buffer.from(b64, 'base64').toString('utf8');
+    }
+    if (decoded.startsWith('[') || decoded.startsWith('{')) {
+      const parsed = JSON.parse(decoded);
+      if (Array.isArray(parsed) && typeof parsed[0] === 'string') return parsed[0];
+      if (parsed && typeof parsed.access_token === 'string') return parsed.access_token;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Extracts the bearer token from Authorization header or Supabase auth session cookie.
+ * Extracts the bearer token from Authorization header or Supabase auth session cookie
+ * (supporting both single and @supabase/ssr chunked base64- cookies).
  */
 function extractAuthToken(req: NextRequest | Request | { headers: Headers } | null): string | null {
   if (!req) return null;
@@ -53,24 +72,45 @@ function extractAuthToken(req: NextRequest | Request | { headers: Headers } | nu
     return authHeader.substring(7).trim();
   }
 
-  // Check Cookie header for Supabase auth cookie
+  // Check Cookie header for Supabase auth cookie (single or chunked .0, .1, ...)
   const cookieHeader = req.headers.get('cookie');
   if (cookieHeader) {
-    // Standard Supabase cookie names: sb-<ref>-auth-token or supabase-auth-token
-    const match = cookieHeader.match(/(?:^|;\s*)(?:sb-[^=]+-auth-token|supabase-auth-token)=([^;]+)/);
-    if (match?.[1]) {
-      try {
-        const decoded = decodeURIComponent(match[1]);
-        // Often JSON stringified array or object with access_token
-        if (decoded.startsWith('[') || decoded.startsWith('{')) {
-          const parsed = JSON.parse(decoded);
-          if (Array.isArray(parsed) && parsed[0]) return parsed[0];
-          if (parsed.access_token) return parsed.access_token;
-        }
-        return decoded;
-      } catch {
-        return decodeURIComponent(match[1]);
+    const cookies = new Map<string, string>();
+    for (const part of cookieHeader.split(';')) {
+      const eqIdx = part.indexOf('=');
+      if (eqIdx === -1) continue;
+      const name = part.slice(0, eqIdx).trim();
+      const val = part.slice(eqIdx + 1).trim();
+      if (name) cookies.set(name, val);
+    }
+
+    // 1. Check exact single cookie names
+    for (const [name, val] of cookies.entries()) {
+      if (/^(?:sb-[^.]+-auth-token|supabase-auth-token)$/.test(name)) {
+        const token = decodeSupabaseCookieValue(val);
+        if (token) return token;
       }
+    }
+
+    // 2. Reassemble @supabase/ssr chunked cookies (sb-<ref>-auth-token.0, .1, ...)
+    const chunkPrefixes = new Set<string>();
+    for (const name of cookies.keys()) {
+      const chunkMatch = name.match(/^((?:sb-[^.]+-auth-token|supabase-auth-token))\.\d+$/);
+      if (chunkMatch?.[1]) chunkPrefixes.add(chunkMatch[1]);
+    }
+
+    for (const prefix of chunkPrefixes) {
+      const chunks: Array<{ idx: number; val: string }> = [];
+      for (const [name, val] of cookies.entries()) {
+        if (name.startsWith(`${prefix}.`)) {
+          const idx = parseInt(name.slice(prefix.length + 1), 10);
+          if (Number.isFinite(idx)) chunks.push({ idx, val });
+        }
+      }
+      chunks.sort((a, b) => a.idx - b.idx);
+      const combined = chunks.map((c) => c.val).join('');
+      const token = decodeSupabaseCookieValue(combined);
+      if (token) return token;
     }
   }
 

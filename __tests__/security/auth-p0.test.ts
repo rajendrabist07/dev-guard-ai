@@ -288,4 +288,50 @@ describe('P0 Security — Authentication & Authorization Layer (lib/security/aut
       expect(result.run.id).toBe('sim-public-run');
     });
   });
+
+  describe('5. @supabase/ssr Chunked Base64 Session Cookies', () => {
+    it('reassembles chunked base64- Supabase auth cookies and extracts access_token', async () => {
+      const getUserMock = vi.fn().mockResolvedValue({
+        data: {
+          user: {
+            id: 'ssr-user-1',
+            identities: [
+              { provider: 'github', id: '999', identity_data: { sub: '999', user_name: 'rajendrabist07' } },
+            ],
+          },
+        },
+        error: null,
+      });
+
+      const mockSupabase = {
+        auth: { getUser: getUserMock },
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+            in: vi.fn().mockResolvedValue({ data: [], error: null }),
+          }),
+        }),
+      };
+      vi.spyOn(supabaseModule, 'getSupabaseAdmin').mockReturnValue(
+        mockSupabase as unknown as ReturnType<typeof supabaseModule.getSupabaseAdmin>
+      );
+
+      const sessionJson = JSON.stringify({ access_token: 'jwt-ssr-access-token-123', refresh_token: 'ref-1' });
+      const b64 = `base64-${Buffer.from(sessionJson, 'utf8').toString('base64url')}`;
+      const mid = Math.floor(b64.length / 2);
+      const chunk0 = b64.slice(0, mid);
+      const chunk1 = b64.slice(mid);
+
+      const req = new NextRequest('http://localhost:3000/dashboard', {
+        headers: {
+          cookie: `sb-wbgdooxthohcudpmvxkp-auth-token.0=${chunk0}; sb-wbgdooxthohcudpmvxkp-auth-token.1=${chunk1}`,
+        },
+      });
+
+      const auth = await authenticateRequest(req);
+      expect(getUserMock).toHaveBeenCalledWith('jwt-ssr-access-token-123');
+      expect(auth.isAuthenticated).toBe(true);
+      expect(auth.user?.githubLogin).toBe('rajendrabist07');
+    });
+  });
 });
