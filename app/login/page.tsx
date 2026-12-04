@@ -10,11 +10,16 @@ import { createBrowserClient } from '@supabase/ssr';
 function LoginForm() {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get('error');
+  const errorDescParam = searchParams.get('error_description');
   const redirectParam = searchParams.get('redirect') || '/dashboard';
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(
     errorParam === 'admin_required'
       ? 'Admin access is required to view the operational observability dashboard.'
+      : errorDescParam
+      ? errorDescParam
+      : errorParam
+      ? `Authentication failed (${errorParam}). Please try again.`
       : null
   );
 
@@ -38,7 +43,6 @@ function LoginForm() {
         provider: 'github',
         options: {
           redirectTo: redirectUrl,
-          scopes: 'read:user repo',
         },
       });
 
