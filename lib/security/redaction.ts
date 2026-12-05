@@ -110,6 +110,10 @@ export function redactObjectSecrets<T>(input: T): T {
   return input;
 }
 
+export function stripPictographicCharacters(input: string): string {
+  return input.replace(/[\p{Extended_Pictographic}\uFE0E\uFE0F\u200D]/gu, '');
+}
+
 /**
  * Sanitizes and escapes untrusted text before rendering in GitHub comments/annotations:
  * 1. Redacts all secrets so tokens/keys are never echoed back.
@@ -118,7 +122,7 @@ export function redactObjectSecrets<T>(input: T): T {
  */
 export function sanitizeGitHubText(input: string): string {
   if (!input || typeof input !== 'string') return '';
-  return redactSecrets(input)
+  return stripPictographicCharacters(redactSecrets(input))
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '[removed-script]')
     .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '[removed-iframe]')
     .replace(/<(script|iframe|object|embed|form|style)\b[^>]*>/gi, '&lt;$1&gt;')

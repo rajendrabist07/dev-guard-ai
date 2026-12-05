@@ -382,9 +382,9 @@ export async function getDashboardData(accessibleRepoIds?: string[]): Promise<Da
         ? synthesisStep.output.estimatedCostUsd
         : run.provider_used?.toLowerCase().includes('deterministic')
         ? 0
-        : calculateModelCost(run.provider_used || 'Groq Llama 3.3 70B', 1500, 400);
+        : calculateModelCost(run.provider_used || 'Groq GPT-OSS 120B', 1500, 400);
 
-      const baseline = calculateModelCost('llama-3.3-70b-versatile', 1500, 400);
+      const baseline = calculateModelCost('openai/gpt-oss-120b', 1500, 400);
 
       costs.push(runCost);
       baselines.push(baseline);

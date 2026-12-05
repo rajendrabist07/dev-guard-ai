@@ -1,14 +1,14 @@
 import type { MetadataRoute } from 'next';
-
-const siteUrl = 'https://dev-guard-ai.vercel.app';
+import { getSiteUrl } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getSiteUrl();
   return {
     rules: {
       userAgent: '*',
       allow: ['/', '/api/docs'],
       disallow: ['/api/', '/try/result/', '/dashboard', '/observability'],
     },
-    sitemap: `${siteUrl}/sitemap.xml`,
+    sitemap: new URL('/sitemap.xml', siteUrl).toString(),
   };
 }

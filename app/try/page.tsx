@@ -832,7 +832,7 @@ export default function TryPage() {
 
               {/* Model Transparency & Reasoning Panel */}
               <ModelTransparencyPanel
-                providerUsed={result.providerUsed || 'Groq Llama 3.3 70B'}
+                providerUsed={result.providerUsed || 'Groq GPT-OSS 120B'}
                 agentTrace={result.trace}
                 toolCallsCount={result.toolCallsCount}
               />
@@ -845,7 +845,7 @@ export default function TryPage() {
                     <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <div className="font-bold text-xs text-amber-300 uppercase tracking-wider">
-                        🛡️ Empirical Consistency Guard Active — Flagged for Human Review
+                        ️ Empirical Consistency Guard Active — Flagged for Human Review
                       </div>
                       <p className="text-xs text-amber-200 leading-relaxed">
                         Potential prompt injection or approval manipulation detected in untrusted inputs. The agent overruled false approval claims and surfaced empirical tool diagnostics directly for human evaluation.

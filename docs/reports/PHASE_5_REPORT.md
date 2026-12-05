@@ -1,5 +1,7 @@
 # Phase 5 Engineering Report: Real Static Analysis & Real Test Execution
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 **Timestamp**: 2026-11-23  
 **Status**: Completed  
 **Milestone**: Phase 5 — Truth in Analysis & CI Execution

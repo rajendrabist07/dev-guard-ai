@@ -66,6 +66,7 @@ export const AGENT_TOOLS: ToolDefinition[] = [
       properties: {
         files: {
           type: 'array',
+          items: { type: 'string' },
           description: 'List of relative file paths to analyze (e.g. ["src/auth.ts"])',
         },
         diff: {
@@ -233,7 +234,7 @@ export async function runAgentOrchestrator(
 
   // Fast-Path for Trivial Diffs
   if (complexityRouting.complexity === 'trivial') {
-    const summary = '✅ Automated review completed via fast-path. Documentation/asset diff validated with 0 diagnostic findings.';
+    const summary = ' Automated review completed via fast-path. Documentation/asset diff validated with 0 diagnostic findings.';
     return {
       findings: [],
       trace: [],
@@ -621,8 +622,8 @@ INSTRUCTIONS:
   if (options?.forceDeterministic) {
     synthesisResult = {
       summary: calibratedFindings.length === 0
-        ? '✅ Deterministic analysis passed cleanly: 0 security findings detected across modified files.'
-        : `⚠️ Deterministic analysis identified ${calibratedFindings.length} security diagnostic findings.`,
+        ? ' Deterministic analysis passed cleanly: 0 security findings detected across modified files.'
+        : `️ Deterministic analysis identified ${calibratedFindings.length} security diagnostic findings.`,
       verdict: calibratedFindings.some((f) => f.severity === 'critical')
         ? ('changes_requested' as ReviewVerdict)
         : calibratedFindings.some((f) => f.severity === 'warning')

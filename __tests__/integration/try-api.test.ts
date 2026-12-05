@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { inMemorySimulations } from '@/lib/db/supabase';
 
 describe('Integration Test: /api/try Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    inMemorySimulations.clear();
   });
 
   it('handles standard POST request and returns reviewRunId with structured findings', async () => {
@@ -37,5 +39,11 @@ describe('Integration Test: /api/try Route', () => {
     expect(
       contentType.includes('text/event-stream') || contentType.includes('application/json')
     ).toBe(true);
+    if (contentType.includes('application/json')) {
+      const data = await res.json();
+      expect(data.run.input_type).toBe('sample');
+      expect(data.run).not.toHaveProperty('pr_number');
+      expect(inMemorySimulations.has(data.reviewRunId)).toBe(false);
+    }
   });
 });

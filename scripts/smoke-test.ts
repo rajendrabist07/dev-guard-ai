@@ -6,7 +6,7 @@
 
 const targetUrl = (process.env.TARGET_URL || process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
 
-console.log(`\n🔍 Starting DevGuard AI Post-Deployment Smoke Test against: ${targetUrl}`);
+console.log(`\n Starting DevGuard AI Post-Deployment Smoke Test against: ${targetUrl}`);
 
 async function runSmokeTests() {
   let failed = false;
@@ -19,17 +19,17 @@ async function runSmokeTests() {
     });
 
     if (!healthRes.ok) {
-      console.error(`❌ /api/health returned non-200 status: ${healthRes.status}`);
+      console.error(` /api/health returned non-200 status: ${healthRes.status}`);
       failed = true;
     } else {
       const data = await healthRes.json();
-      console.log(`✅ /api/health returned 200 OK.`);
+      console.log(` /api/health returned 200 OK.`);
       console.log(`   - Status: ${data.status}`);
       console.log(`   - Version: ${data.version || '0.1.0'}`);
       console.log(`   - Services: ${JSON.stringify(data.services || {})}`);
     }
   } catch (err) {
-    console.error(`❌ Failed to connect to /api/health:`, err);
+    console.error(` Failed to connect to /api/health:`, err);
     failed = true;
   }
 
@@ -51,17 +51,17 @@ async function runSmokeTests() {
     });
 
     if (!tryRes.ok) {
-      console.error(`❌ /api/try returned non-200 status: ${tryRes.status}`);
+      console.error(` /api/try returned non-200 status: ${tryRes.status}`);
       failed = true;
     } else {
       const tryData = await tryRes.json();
-      console.log(`✅ /api/try returned 200 OK.`);
+      console.log(` /api/try returned 200 OK.`);
       console.log(`   - Run ID: ${tryData.runId || tryData.id}`);
       console.log(`   - Findings: ${tryData.findings?.length ?? 0}`);
       console.log(`   - Summary: ${tryData.summary ? tryData.summary.substring(0, 80) + '...' : 'Clean'}`);
     }
   } catch (err) {
-    console.error(`❌ Failed to connect to /api/try:`, err);
+    console.error(` Failed to connect to /api/try:`, err);
     failed = true;
   }
 
@@ -73,28 +73,28 @@ async function runSmokeTests() {
     });
 
     if (!landingRes.ok) {
-      console.error(`❌ Landing page returned non-200 status: ${landingRes.status}`);
+      console.error(` Landing page returned non-200 status: ${landingRes.status}`);
       failed = true;
     } else {
       const html = await landingRes.text();
       if (!html.includes('DevGuard AI')) {
-        console.error('❌ Landing page HTML missing expected title branding');
+        console.error(' Landing page HTML missing expected title branding');
         failed = true;
       } else {
-        console.log('✅ Landing page returned 200 OK with expected branding.');
+        console.log(' Landing page returned 200 OK with expected branding.');
       }
     }
   } catch (err) {
-    console.error(`❌ Failed to fetch landing page:`, err);
+    console.error(` Failed to fetch landing page:`, err);
     failed = true;
   }
 
   console.log('\n------------------------------------------------');
   if (failed) {
-    console.error('💥 Smoke test FAILED. Review issues above before routing traffic.');
+    console.error(' Smoke test FAILED. Review issues above before routing traffic.');
     process.exit(1);
   } else {
-    console.log('🎉 All smoke tests PASSED cleanly. Target is operational.');
+    console.log(' All smoke tests PASSED cleanly. Target is operational.');
     process.exit(0);
   }
 }

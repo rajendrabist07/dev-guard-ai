@@ -12,7 +12,7 @@ interface SimulateReviewModalProps {
 
 const PRESET_DIFFS = [
   {
-    name: '🚨 SQL Injection & Vulnerable Axios Dependency',
+    name: ' SQL Injection & Vulnerable Axios Dependency',
     prTitle: 'feat: add payment checkout handler and update network client',
     author: 'developer-alex',
     files: ['app/api/checkout/route.ts', 'package.json'],
@@ -31,7 +31,7 @@ const PRESET_DIFFS = [
 +    "lodash": "4.17.15"`,
   },
   {
-    name: '⚠️ Unhandled Promises & Missing Auth Token Check',
+    name: '️ Unhandled Promises & Missing Auth Token Check',
     prTitle: 'fix: refresh auth session and invoke user profile sync',
     author: 'dev-sarah',
     files: ['lib/auth/session.ts'],

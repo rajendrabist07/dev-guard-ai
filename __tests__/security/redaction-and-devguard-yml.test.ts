@@ -27,7 +27,7 @@ describe('Phase A: Secret Redaction & .devguard.yml Security', () => {
     const capturedPrompts: string[] = [];
     const mockProvider: LLMProvider = {
       providerLabel: 'MockGroq',
-      modelId: 'llama-3.3-70b-versatile',
+      modelId: 'openai/gpt-oss-120b',
       async complete(messages: ChatMessage[]): Promise<ProviderResponse> {
         for (const m of messages) {
           capturedPrompts.push(m.content);
@@ -43,7 +43,7 @@ describe('Phase A: Secret Redaction & .devguard.yml Security', () => {
           outputTokens: 50,
           totalTokens: 150,
           latencyMs: 25,
-          modelId: 'llama-3.3-70b-versatile',
+          modelId: 'openai/gpt-oss-120b',
           providerLabel: 'MockGroq',
         };
       },

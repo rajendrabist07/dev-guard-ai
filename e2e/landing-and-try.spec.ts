@@ -13,7 +13,7 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
     await page.goto('/');
 
     // Check title and branding
-    await expect(page).toHaveTitle(/DevGuard AI/i);
+    await expect(page).toHaveTitle(/DevGuard/i);
     await expect(page.getByRole('heading', { name: /PR Security Reviews Backed by Deterministic Evidence/i })).toBeVisible();
 
     // Verify Primary CTA is "Open /try Workbench"

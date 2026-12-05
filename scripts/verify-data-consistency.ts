@@ -20,7 +20,7 @@ async function runVerification() {
   if (installUrl === 'https://github.com' || installUrl === 'https://github.com/') {
     throw new Error(`FAIL: Install URL points to generic github.com homepage: "${installUrl}"`);
   }
-  console.log('✅ TEST 1 PASSED: GitHub App Install URL is valid and canonical.');
+  console.log(' TEST 1 PASSED: GitHub App Install URL is valid and canonical.');
 
   // Test 2: Dashboard data invariant check (Multiple repeated loads)
   console.log('\n[TEST 2] Testing Dashboard stats consistency across 5 consecutive queries...');
@@ -61,14 +61,14 @@ async function runVerification() {
       throw new Error(`FAIL: Dummy simulated repos leaked into dashboard repos list: ${JSON.stringify(dummyRepos)}`);
     }
   }
-  console.log('✅ TEST 2 PASSED: 5/5 consecutive queries returned perfectly consistent stats.');
+  console.log(' TEST 2 PASSED: 5/5 consecutive queries returned perfectly consistent stats.');
 
   console.log('\n==========================================================');
-  console.log('✅ ALL SPRINT U0 DATA CONSISTENCY & INVARIANT TESTS PASSED!');
+  console.log(' ALL SPRINT U0 DATA CONSISTENCY & INVARIANT TESTS PASSED!');
   console.log('==========================================================');
 }
 
 runVerification().catch((err) => {
-  console.error('\n❌ VERIFICATION TEST FAILED:', err);
+  console.error('\n VERIFICATION TEST FAILED:', err);
   process.exit(1);
 });

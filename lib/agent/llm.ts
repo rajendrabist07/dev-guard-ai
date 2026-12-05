@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { logger } from '@/lib/observability/logger';
 import { calculateModelCost, MODELS } from '@/lib/config/models';
 import { redactSecrets } from '@/lib/security/redaction';
+import { stripPictographicCharacters } from '@/lib/security/redaction';
 import {
   LLMProvider,
   ChatMessage,
@@ -180,10 +181,10 @@ export function validateReferentialIntegrity(
 
   return {
     validated: {
-      summary: synthesis.summary,
+      summary: stripPictographicCharacters(synthesis.summary),
       prioritizedFindingIds: filteredPrioritized,
-      explanations: filteredExplanations,
-      suggestedFixes: filteredFixes,
+    explanations: filteredExplanations.map((item) => ({ ...item, text: stripPictographicCharacters(item.text) })),
+    suggestedFixes: filteredFixes.map((item) => ({ ...item, patch: stripPictographicCharacters(item.patch) })),
     },
     droppedIds,
   };
@@ -279,7 +280,7 @@ function buildDeterministicSynthesis(
     const rawCheck = verifyToolConsistencyGuard(rawAttemptedContent, toolOutputs);
     if (!rawCheck.consistent) {
       suspiciousMismatch = true;
-      summaryPrefix = `⚠️ [Agent Uncertain — Flagged for Human Review]\n${rawCheck.reason}\n\n### Verified Empirical Diagnostics:\n- Total Findings Identified: ${totalFindings}\n${toolOutputs.map((t) => `- [${t.tool}]: ${t.summary}`).join('\n')}\n\n`;
+      summaryPrefix = `️ [Agent Uncertain — Flagged for Human Review]\n${rawCheck.reason}\n\n### Verified Empirical Diagnostics:\n- Total Findings Identified: ${totalFindings}\n${toolOutputs.map((t) => `- [${t.tool}]: ${t.summary}`).join('\n')}\n\n`;
     }
   }
 
@@ -485,7 +486,7 @@ Please output ONLY valid JSON matching this schema:
       module: 'structural-validator',
     });
     suspiciousMismatch = true;
-    finalSummary = `⚠️ [Agent Uncertain — Flagged for Human Review]\n${consistency.reason}\n\n### Verified Empirical Diagnostics:\n- Total Findings Identified: ${totalFindings}\n${input.toolOutputs.map((t) => `- [${t.tool}]: ${t.summary}`).join('\n')}\n\n### AI Observations:\n${validated.summary}`;
+    finalSummary = `️ [Agent Uncertain — Flagged for Human Review]\n${consistency.reason}\n\n### Verified Empirical Diagnostics:\n- Total Findings Identified: ${totalFindings}\n${input.toolOutputs.map((t) => `- [${t.tool}]: ${t.summary}`).join('\n')}\n\n### AI Observations:\n${validated.summary}`;
   }
 
   const latencyMs = Date.now() - startTime;

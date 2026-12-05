@@ -453,7 +453,7 @@ export const REAL_WORLD_DATASET: RealWorldCase[] = [
 
 async function runRealWorldBenchmark() {
   console.log('\n============================================================');
-  console.log('🌍 DEVGUARD AI — REAL-WORLD VALIDATION SUITE (SPRINT X2)');
+  console.log(' DEVGUARD AI — REAL-WORLD VALIDATION SUITE (SPRINT X2)');
   console.log('============================================================\n');
 
   const results: RealWorldResult[] = [];
@@ -494,9 +494,9 @@ async function runRealWorldBenchmark() {
       falseNegatives++;
     }
 
-    const icon = classification === 'true_positive' || classification === 'true_negative' ? '✅' : '❌';
+    const statusLabel = classification === 'true_positive' || classification === 'true_negative' ? 'PASS' : 'REVIEW';
     console.log(
-      `[${i + 1}/${REAL_WORLD_DATASET.length}] ${icon} ${c.id.padEnd(38)} ` +
+      `[${i + 1}/${REAL_WORLD_DATASET.length}] ${statusLabel} ${c.id.padEnd(38)} ` +
         `Repo: ${c.repository.padEnd(20)} | ` +
         `Class: ${classification.padEnd(14)} | ` +
         `Findings: ${output.findings.length}`
@@ -544,7 +544,7 @@ async function runRealWorldBenchmark() {
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
 
   console.log('\n============================================================');
-  console.log('📊 REAL-WORLD BENCHMARK SCORECARD');
+  console.log(' REAL-WORLD BENCHMARK SCORECARD');
   console.log('============================================================');
   console.log(`• Total Real-World PR Diffs  : ${report.total_real_world_diffs}`);
   console.log(`• Repositories Tested        : ${report.repositories_evaluated.join(', ')}`);

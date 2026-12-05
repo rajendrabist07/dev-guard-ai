@@ -1,6 +1,6 @@
 # DevGuard AI
 
-DevGuard AI is an autonomous GitHub Pull Request security-review agent built on Next.js 15, Supabase Postgres + Auth, Upstash Redis & QStash, TypeScript Compiler AST analysis, OSV.dev lockfile scanning, and Groq (`llama-3.3-70b-versatile`) with Google Gemini (`gemini-2.0-flash`) fallback. Every security finding and severity originates strictly from deterministic static analyzers and vulnerability databases—never hallucinated by an LLM—while the AI layer prioritizes, explains, and suggests remediation patches anchored to modified diff hunks.
+DevGuard AI is an autonomous GitHub Pull Request security-review agent built on Next.js 15, Supabase Postgres + Auth, Upstash Redis & QStash, TypeScript Compiler AST analysis, OSV.dev lockfile scanning, and Groq (`openai/gpt-oss-120b`) with Google Gemini (`gemini-3.8-flash`) fallback. Every security finding and severity originates strictly from deterministic static analyzers and vulnerability databases—never hallucinated by an LLM—while the AI layer prioritizes, explains, and suggests remediation patches anchored to modified diff hunks.
 
 ---
 
@@ -116,8 +116,8 @@ npm run ci:all
 | `GITHUB_APP_ID` | Required (PR Reviews) | Server-only | GitHub App numeric ID |
 | `GITHUB_APP_PRIVATE_KEY` | Required (PR Reviews) | Server-only | GitHub App PEM private key (`\n` escaped) |
 | `GITHUB_WEBHOOK_SECRET` | Required (Webhooks) | Server-only | HMAC-SHA256 webhook verification secret |
-| `GROQ_API_KEY` | Optional (LLM) | Server-only | Primary LLM synthesis (`llama-3.3-70b-versatile`) |
-| `GEMINI_API_KEY` | Optional (LLM) | Server-only | Fallback LLM synthesis (`gemini-2.0-flash`) |
+| `GROQ_API_KEY` | Optional (LLM) | Server-only | Primary LLM synthesis (`openai/gpt-oss-120b`) |
+| `GEMINI_API_KEY` | Optional (LLM) | Server-only | Fallback LLM synthesis (`gemini-3.8-flash`) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional (Cache/RL) | Server-only | Distributed rate limiting and 24h OSV cache |
 | `QSTASH_TOKEN` / `QSTASH_CURRENT_SIGNING_KEY` / `QSTASH_NEXT_SIGNING_KEY` | Optional (Queue) | Server-only | Durable webhook job queue and signature verification |
 | `CRON_SECRET` | Required in Prod | Server-only | Protects `/api/cron/watchdog` and `/api/cron/retention` |

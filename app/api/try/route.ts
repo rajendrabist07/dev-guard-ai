@@ -1,15 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runAgentOrchestrator, ProgressUpdate } from '@/lib/agent/orchestrator';
 import {
-  createReviewRun,
   createTryRun,
-  ensureRepoForInstallation,
-  inMemorySimulations,
-  saveFindings,
-  supabaseAdmin,
-  updateReviewRun,
 } from '@/lib/db/supabase';
-import { DisplayReviewRun, Finding } from '@/lib/db/types';
 import { logger } from '@/lib/observability/logger';
 import { TryApiSchema } from '@/lib/validation/schemas';
 import { checkRateLimit, checkGlobalLlmBudget } from '@/lib/security/ratelimit';
@@ -71,6 +64,7 @@ export async function POST(req: NextRequest) {
 
     const body = validationResult.data;
     const { prTitle, title: altTitle, prAuthor, author: altAuthor, diff, fileNames, sessionId, inputType, codeSnippet, files } = body;
+    const resolvedInputType = inputType ?? (diff || codeSnippet ? 'pasted' : 'sample');
 
     const sampleDiff =
       diff ||
@@ -100,10 +94,8 @@ export async function POST(req: NextRequest) {
     const circuitBreakerTriggered = budgetStatus.budgetExceeded;
 
     const generatedRunId = crypto.randomUUID();
-    const prNumber = Math.floor(Math.random() * 90) + 10;
-    const title = prTitle || altTitle || (inputType === 'sample' ? 'Sample Buggy File Review' : 'Custom Code Snippet Review');
+    const title = prTitle || altTitle || (resolvedInputType === 'sample' ? 'Sample Code Review' : 'Pasted Code Review');
     const author = prAuthor || altAuthor || 'visitor';
-    const commitSha = Math.random().toString(36).substring(2, 10);
 
     const isStream = Boolean(req.headers.get('accept')?.includes('text/event-stream'));
 
@@ -128,30 +120,6 @@ export async function POST(req: NextRequest) {
         }, 30000);
 
         try {
-          let dbRun: DisplayReviewRun | null = null;
-
-          if (supabaseAdmin) {
-            try {
-              const repo = await ensureRepoForInstallation({
-                githubInstallationId: 'try-live',
-                accountLogin: 'devguard-ai',
-                fullName: 'devguard-ai/try-live',
-              });
-
-              dbRun = await createReviewRun({
-                repo_id: repo.id,
-                pr_number: prNumber,
-                pr_title: title,
-                pr_author: author,
-                commit_sha: commitSha,
-                status: 'running',
-                is_simulation: true,
-              });
-            } catch (dbErr) {
-              console.warn('Try DB persistence skipped:', dbErr);
-            }
-          }
-
           const reviewRunId = generatedRunId;
 
           // Call real orchestrator with live progress streaming
@@ -175,58 +143,18 @@ export async function POST(req: NextRequest) {
 
           clearTimeout(timeoutTimer);
 
-          let savedFindings: Finding[] = [];
-
-          if (dbRun) {
-            try {
-              savedFindings = await saveFindings(result.findings);
-              await updateReviewRun(dbRun.id, {
-                status: 'completed',
-                tool_calls_count: result.toolCallsCount,
-                agent_trace: result.trace,
-                completed_at: new Date().toISOString(),
-                error_message: null,
-              });
-            } catch (persistErr) {
-              console.warn('Could not save try findings to DB:', persistErr);
-            }
-          }
-
-          if (savedFindings.length === 0) {
-            savedFindings = result.findings.map((f, i) => ({
-              ...f,
-              id: `find-try-${Date.now()}-${i}`,
-              created_at: new Date().toISOString(),
-            }));
-          }
-
-          const completedRun: DisplayReviewRun = {
-            id: reviewRunId,
-            repo_id: dbRun?.repo_id || 'try-repo',
-            pr_number: prNumber,
-            pr_title: title,
-            pr_author: author,
-            commit_sha: commitSha,
-            status: 'completed',
-            tool_calls_count: result.toolCallsCount,
-            agent_trace: result.trace,
-            error_message: null,
-            is_simulation: true,
-            started_at: new Date().toISOString(),
-            completed_at: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-          };
-
-          inMemorySimulations.set(reviewRunId, {
-            run: completedRun,
-            findings: savedFindings,
-          });
+          const completedAt = new Date().toISOString();
+          const savedFindings = result.findings.map((finding) => ({
+            ...finding,
+            id: crypto.randomUUID(),
+            created_at: completedAt,
+          }));
 
           // Create TryRun history record in Supabase & memory
           const tryRunRecord = await createTryRun({
             id: reviewRunId,
             session_id: sessionId || null,
-            input_type: inputType || 'sample',
+            input_type: resolvedInputType,
             input_snippet: sampleDiff,
             pr_title: title,
             pr_author: author,
@@ -297,13 +225,13 @@ export async function POST(req: NextRequest) {
     const tryRunRecord = await createTryRun({
       id: generatedRunId,
       session_id: sessionId || null,
-      input_type: inputType || 'sample',
+      input_type: resolvedInputType,
       input_snippet: sampleDiff,
       pr_title: title,
       pr_author: author,
-      findings: result.findings.map((f, i) => ({
-        ...f,
-        id: `find-try-${Date.now()}-${i}`,
+      findings: result.findings.map((finding) => ({
+        ...finding,
+        id: crypto.randomUUID(),
         created_at: new Date().toISOString(),
       })),
       agent_trace: result.trace,

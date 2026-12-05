@@ -23,9 +23,9 @@ export interface ComplexityAnalysis {
  * 1. Trivial: Docs-only (.md, .txt), markdown changes, single-line CSS/config edits with zero logic.
  *    -> Route: Deterministic Fast Engine (Cost: $0.000000, 100% reduction)
  * 2. Standard: Small UI components, utility helpers (< 40 lines changed, no auth/db/manifests).
- *    -> Route: Gemini 2.0 Flash Efficient Tier (Cost: ~$0.000035, ~75% reduction)
+ *    -> Route: Gemini 3.8 Flash Efficient Tier (Cost: ~$0.000035, ~75% reduction)
  * 3. Complex: Database schemas, auth routes, payment endpoints, package manifests, or diffs > 40 lines.
- *    -> Route: Full Groq Llama 3.3 70B Orchestrator (Full baseline cost)
+ *    -> Route: Full Groq GPT-OSS 120B Orchestrator (Full baseline cost)
  */
 export function classifyDiffComplexity(diff: string, fileNames: string[] = []): ComplexityAnalysis {
   const lines = diff.split('\n');
@@ -49,8 +49,8 @@ export function classifyDiffComplexity(diff: string, fileNames: string[] = []): 
 
   const isCodeOrRouteFile = fileNames.some((f) => /\.(ts|tsx|js|jsx|py|go|rs|sql|mjs|cjs)$/i.test(f) || f.includes('app/api') || f.includes('routes'));
 
-  // Baseline cost if every request used the full primary model (Groq Llama 3.3 70B, ~1500 in / ~400 out tokens)
-  const baselineCost = calculateModelCost(MODELS.GROQ_LLAMA_70B.id, 1500, 400);
+  // Baseline cost if every request used the full primary model (Groq GPT-OSS 120B, ~1500 in / ~400 out tokens)
+  const baselineCost = calculateModelCost(MODELS.GROQ_GPT_OSS_120B.id, 1500, 400);
   const flashCost = calculateModelCost(MODELS.GEMINI_FLASH.id, 1500, 400);
   const flashSavings = Number((((baselineCost - flashCost) / baselineCost) * 100).toFixed(1));
 

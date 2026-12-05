@@ -83,7 +83,7 @@ export async function GET() {
       fallbackEvents: fallbackRuns.slice(0, 10).map((r) => ({
         id: r.id,
         pr: 'pr_number' in r ? `#${r.pr_number} - ${r.pr_title || 'PR'}` : r.pr_title,
-        provider: r.provider_used || 'Gemini 2.0 Flash',
+        provider: r.provider_used || 'Gemini 3.8 Flash',
         reason: 'fallback_reason' in r ? r.fallback_reason : 'Groq quota fallback',
         timestamp: r.created_at || new Date().toISOString(),
       })),

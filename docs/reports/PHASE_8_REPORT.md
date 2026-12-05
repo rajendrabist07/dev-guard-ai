@@ -1,5 +1,7 @@
 # Phase 8 — Test Suite, Quality Engineering, and CI/CD Governance Report
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 **Date:** 2026-11-25  
 **Project:** DevGuard AI  
 **Author:** Staff Full-Stack, Security, and AI Engineer  

@@ -19,7 +19,7 @@ interface ModelTransparencyPanelProps {
 }
 
 export default function ModelTransparencyPanel({
-  providerUsed = 'Groq Llama 3.3 70B',
+  providerUsed = 'Groq GPT-OSS 120B',
   fallbackReason,
   agentTrace = [],
   toolCallsCount,
@@ -28,7 +28,7 @@ export default function ModelTransparencyPanel({
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [activeStep, setActiveStep] = useState<number | null>(null);
 
-  const displayProvider = providerUsed || 'Groq Llama 3.3 70B';
+  const displayProvider = providerUsed || 'Groq GPT-OSS 120B';
   const isGemini = displayProvider.toLowerCase().includes('gemini');
   const isGroq = displayProvider.toLowerCase().includes('groq') || displayProvider.toLowerCase().includes('llama');
   const isFallback = Boolean(fallbackReason || (isGemini && fallbackReason));
@@ -93,7 +93,7 @@ export default function ModelTransparencyPanel({
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold text-amber-300">Groq Rate-Limit Handled: </span>
-                <span>{fallbackReason} — synthesis completed automatically via Gemini 2.0 Flash without review downtime.</span>
+                <span>{fallbackReason} — synthesis completed automatically via Gemini 3.8 Flash without review downtime.</span>
               </div>
             </div>
           )}

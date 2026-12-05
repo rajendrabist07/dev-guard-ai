@@ -33,7 +33,7 @@ export default function PrivacyPage() {
               <strong>Deterministic analysis runs in-app:</strong> AST static rules (13 CWE classes) and lockfile dependency parsing run directly inside the DevGuard worker. Dependency vulnerability lookups query <code className="font-mono text-zinc-200">api.osv.dev</code> using package names and versions only (no source code).
             </li>
             <li>
-              <strong>Redacted diff synthesis (Groq / Gemini):</strong> When LLM explanation synthesis is enabled, DevGuard sends only the changed PR diff (capped at 12,000 characters), deterministic finding metadata, and PR title to Groq (<code className="font-mono text-zinc-200">llama-3.3-70b-versatile</code>) with Google Gemini (<code className="font-mono text-zinc-200">gemini-2.0-flash</code>) as fallback.
+              <strong>Redacted diff synthesis (Groq / Gemini):</strong> When LLM explanation synthesis is enabled, DevGuard sends only the changed PR diff (capped at 12,000 characters), deterministic finding metadata, and PR title to Groq (<code className="font-mono text-zinc-200">openai/gpt-oss-120b</code>) with Google Gemini (<code className="font-mono text-zinc-200">gemini-3.8-flash</code>) as fallback.
             </li>
             <li>
               <strong>Mandatory secret redaction:</strong> Before any prompt leaves the worker, <code className="font-mono text-zinc-200">redactSecrets()</code> replaces PEM private keys, AWS keys, GitHub tokens, Groq/Gemini/Stripe/Slack keys, JWTs, connection string passwords, and credential assignments with <code className="font-mono text-zinc-200">[REDACTED_SECRET]</code>.

@@ -31,8 +31,8 @@ The classifier inspects five measurable diff attributes:
 flowchart TD
     PR["Incoming PR Diff"] --> Classifier["Lightweight Complexity Classifier (router.ts)"]
     Classifier -->|Docs Only or <= 3 Non-Logic Lines| Tier1["Tier 1: Trivial Fast-Path<br/>Deterministic Router<br/>0 Tokens | $0.00 Cost"]
-    Classifier -->|Standard UI & Logic (< 50 lines)| Tier2["Tier 2: Standard Efficient<br/>Gemini 2.0 Flash<br/>~$0.000035 / run"]
-    Classifier -->|Auth, DB, Manifests, or > 50 lines| Tier3["Tier 3: Complex Full Inspection<br/>Groq Llama 3.3 70B Orchestrator<br/>Baseline Deep Security Inspection"]
+    Classifier -->|Standard UI & Logic (< 50 lines)| Tier2["Tier 2: Standard Efficient<br/>Gemini 3.8 Flash<br/>~$0.000035 / run"]
+    Classifier -->|Auth, DB, Manifests, or > 50 lines| Tier3["Tier 3: Complex Full Inspection<br/>Groq GPT-OSS 120B Orchestrator<br/>Baseline Deep Security Inspection"]
 ```
 
 ### Tier Specifications:
@@ -49,7 +49,7 @@ flowchart TD
 - **Eligibility**:
   - Small to medium standard application code ($\le 50$ lines changed across $< 4$ files).
   - No database migrations, package manifests, or security-sensitive paths.
-- **Engine**: Gemini 2.0 Flash (`gemini-2.0-flash`).
+- **Engine**: Gemini 3.8 Flash (`gemini-3.8-flash`).
 - **Pricing**: \$0.10 / 1M prompt tokens, \$0.40 / 1M completion tokens.
 - **Typical Cost**: ~\$0.000035 per synthesis run (~75% cost reduction vs baseline 70B model).
 
@@ -59,7 +59,7 @@ flowchart TD
   - Dependency manifests (`package.json`, `package-lock.json`, `pnpm-lock.yaml`).
   - Database schema changes (`schema.sql`, migrations, DDL queries).
   - Large diffs ($> 50$ lines changed or $\ge 4$ files).
-- **Engine**: Primary Groq Llama 3.3 70B (`llama-3.3-70b-versatile`) with automated fallback to Gemini 2.0 Flash and offline deterministic rules.
+- **Engine**: Primary Groq GPT-OSS 120B (`openai/gpt-oss-120b`) with automated fallback to Gemini 3.8 Flash and offline deterministic rules.
 - **Pricing**: \$0.59 / 1M prompt tokens, \$0.79 / 1M completion tokens.
 - **Typical Cost**: ~\$0.0012 per full agentic orchestration run.
 
@@ -76,15 +76,15 @@ Where $P_{\text{input}}$ and $P_{\text{output}}$ are imported directly from `lib
 ```typescript
 // lib/config/models.ts
 export const MODELS = {
-  GROQ_LLAMA_70B: {
-    id: 'llama-3.3-70b-versatile',
+  GROQ_GPT_OSS_120B: {
+    id: 'openai/gpt-oss-120b',
     pricing: {
       promptTokenPriceUsd: 0.59 / 1_000_000,
       completionTokenPriceUsd: 0.79 / 1_000_000,
     },
   },
   GEMINI_FLASH: {
-    id: 'gemini-2.0-flash',
+    id: 'gemini-3.8-flash',
     pricing: {
       promptTokenPriceUsd: 0.10 / 1_000_000,
       completionTokenPriceUsd: 0.40 / 1_000_000,

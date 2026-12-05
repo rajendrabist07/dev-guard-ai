@@ -61,7 +61,7 @@ export default function Home() {
   const faqs = [
     {
       q: 'Does DevGuard send my code to external LLMs?',
-      a: 'Deterministic AST rules (13 CWE classes) and lockfile dependency parsing run in-app; OSV.dev receives only package names and versions. When LLM explanation synthesis is enabled, DevGuard sends only the changed PR diff (capped at 12 KB) and deterministic finding metadata to Groq (Llama 3.3 70B) or Google Gemini (2.0 Flash) after redacting detected secrets ([REDACTED_SECRET]) and wrapping untrusted text in per-execution nonces. You can disable external LLMs per repository via llm_enabled: false in .devguard.yml on your base branch.',
+      a: 'Deterministic AST rules (13 CWE classes) and lockfile dependency parsing run in-app; OSV.dev receives only package names and versions. When LLM explanation synthesis is enabled, DevGuard sends only the changed PR diff (capped at 12 KB) and deterministic finding metadata to Groq (GPT-OSS 120B) or Google Gemini (2.0 Flash) after redacting detected secrets ([REDACTED_SECRET]) and wrapping untrusted text in per-execution nonces. You can disable external LLMs per repository via llm_enabled: false in .devguard.yml on your base branch.',
     },
     {
       q: 'Can an attacker bypass a security review by placing instructions in PR diff comments or .devguard.yml?',
@@ -69,7 +69,7 @@ export default function Home() {
     },
     {
       q: 'What happens if Groq or Gemini experience an API outage or daily budget is exceeded?',
-      a: 'DevGuard routes from Groq to Gemini 2.0 Flash and degrades cleanly to its deterministic synthesis engine if both providers are unavailable or if the daily per-installation LLM budget is reached, recording the fallback reason in telemetry.',
+      a: 'DevGuard routes from Groq to Gemini 3.8 Flash and degrades cleanly to its deterministic synthesis engine if both providers are unavailable or if the daily per-installation LLM budget is reached, recording the fallback reason in telemetry.',
     },
     {
       q: 'Can I try DevGuard without installing the GitHub App?',

@@ -17,25 +17,25 @@ export interface ModelDefinition {
  * Centralizes model parameters so UI, cost tracking, telemetry, and agents reference verified metadata.
  */
 export const MODELS = {
-  GROQ_LLAMA_70B: {
-    id: 'llama-3.3-70b-versatile',
+  GROQ_GPT_OSS_120B: {
+    id: 'openai/gpt-oss-120b',
     provider: 'groq',
-    displayName: 'Groq Llama 3.3 70B',
-    providerLabel: 'Groq Llama 3.3 70B',
+    displayName: 'Groq GPT-OSS 120B',
+    providerLabel: 'Groq GPT-OSS 120B',
     pricing: {
-      promptTokenPriceUsd: 0.59 / 1_000_000,
-      completionTokenPriceUsd: 0.79 / 1_000_000,
+      promptTokenPriceUsd: 0.33 / 1_000_000,
+      completionTokenPriceUsd: 0.71 / 1_000_000,
     },
-    contextWindow: 128000,
+    contextWindow: 131072,
   },
   GEMINI_FLASH: {
-    id: 'gemini-2.0-flash',
+    id: 'gemini-3.8-flash',
     provider: 'gemini',
-    displayName: 'Gemini 2.0 Flash',
-    providerLabel: 'Gemini 2.0 Flash',
+    displayName: 'Gemini 3.8 Flash',
+    providerLabel: 'Gemini 3.8 Flash',
     pricing: {
-      promptTokenPriceUsd: 0.10 / 1_000_000,
-      completionTokenPriceUsd: 0.40 / 1_000_000,
+      promptTokenPriceUsd: 0.75 / 1_000_000,
+      completionTokenPriceUsd: 3.75 / 1_000_000,
     },
     contextWindow: 1048576,
   },
@@ -52,7 +52,7 @@ export const MODELS = {
   },
 } as const satisfies Record<string, ModelDefinition>;
 
-export const DEFAULT_PRIMARY_MODEL: ModelDefinition = MODELS.GROQ_LLAMA_70B;
+export const DEFAULT_PRIMARY_MODEL: ModelDefinition = MODELS.GROQ_GPT_OSS_120B;
 export const DEFAULT_FALLBACK_MODEL: ModelDefinition = MODELS.GEMINI_FLASH;
 export const DEFAULT_DETERMINISTIC_MODEL: ModelDefinition = MODELS.DETERMINISTIC;
 
@@ -76,8 +76,8 @@ export function getModelDefinition(identifier: string): ModelDefinition | undefi
   if (normalized.includes('gemini') || normalized.includes('flash')) {
     return MODELS.GEMINI_FLASH;
   }
-  if (normalized.includes('groq') || normalized.includes('llama')) {
-    return MODELS.GROQ_LLAMA_70B;
+  if (normalized.includes('groq') || normalized.includes('llama') || normalized.includes('gpt-oss')) {
+    return MODELS.GROQ_GPT_OSS_120B;
   }
   if (normalized.includes('deterministic') || normalized.includes('rules')) {
     return MODELS.DETERMINISTIC;

@@ -23,7 +23,7 @@ Furthermore:
 
 2. **Database Single Source of Truth & State Machine**:
    - Established `db/migrations/` as authoritative source of database schema migrations (`0001_initial_schema.sql`, `0002_phase4_robustness.sql`), removing the duplicate root `schema.sql`.
-   - Enforced review run state machine: `queued` ➡️ `running` ➡️ `completed` \| `failed` \| `timed_out` with PostgreSQL check constraint and `transitionReviewRunState()` helper.
+   - Enforced review run state machine: `queued` ️ `running` ️ `completed` \| `failed` \| `timed_out` with PostgreSQL check constraint and `transitionReviewRunState()` helper.
    - Added indexes on `(repo_id, created_at desc)`, `(status)`, and `(started_at) where status = 'running'`.
    - Introduced cursor-based pagination (`getPaginatedReviewRuns`, `getPaginatedFindings`) to eliminate unbounded table selects.
    - Implemented automated retention cron (`/api/cron/retention`) to prune expired playground runs, old logs (>14d), and stale delivery IDs (>7d).

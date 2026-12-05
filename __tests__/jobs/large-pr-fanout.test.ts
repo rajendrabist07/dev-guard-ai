@@ -233,7 +233,7 @@ describe('Phase A: Large-PR Fan-out, Partial Failure, Watchdog, Budget & Model C
     const passFetch = vi.fn(async (url: string | URL | Request) => {
       const u = String(url);
       if (u.includes('groq.com')) {
-        return new Response(JSON.stringify({ data: [{ id: MODELS.GROQ_LLAMA_70B.id }] }), { status: 200 });
+        return new Response(JSON.stringify({ data: [{ id: MODELS.GROQ_GPT_OSS_120B.id }] }), { status: 200 });
       }
       return new Response(JSON.stringify({ models: [{ name: `models/${MODELS.GEMINI_FLASH.id}` }] }), { status: 200 });
     }) as unknown as typeof fetch;

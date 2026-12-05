@@ -4,7 +4,7 @@ Thank you for your interest in contributing to **DevGuard AI**! This document pr
 
 ---
 
-## 🛠️ Local Development Setup
+##  Local Development Setup
 
 ### 1. Prerequisites
 - **Node.js**: v20.x or higher
@@ -53,7 +53,7 @@ Navigate to [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🧪 Running Automated Test Suites
+##  Running Automated Test Suites
 
 All pull requests must pass the complete test suite and type check:
 
@@ -79,7 +79,7 @@ npm run test:transparency
 
 ---
 
-## 📐 Coding Conventions & Invariants
+##  Coding Conventions & Invariants
 
 1. **Empirical First**:
    - Never write code that sends raw diffs directly to an LLM without running diagnostic tools first. Findings must be anchored to concrete tool outputs.
@@ -94,7 +94,7 @@ npm run test:transparency
 
 ---
 
-## 🚀 Submitting Pull Requests
+##  Submitting Pull Requests
 
 1. Fork the repository and create a feature branch (`git checkout -b feat/my-feature`).
 2. Ensure `npm run typecheck && npm run lint && npm test && npm run build` passes with zero errors.

@@ -11,7 +11,7 @@ async function verifyAll() {
   if (!installUrl.includes('/installations/new') || installUrl.includes('/settings/apps/new')) {
     throw new Error('FAIL: Install URL is not pointing to /installations/new!');
   }
-  console.log('✅ PASS: Install URL format is exact and canonical: ' + installUrl);
+  console.log(' PASS: Install URL format is exact and canonical: ' + installUrl);
 
   console.log('\n--- 2. VERIFYING DASHBOARD DATA INVARIANT CANARY ---');
   const dashboardData = await getDashboardData();
@@ -19,7 +19,7 @@ async function verifyAll() {
   if (dashboardData.stats.reviewRuns === 0 && dashboardData.stats.securityFindings > 0) {
     throw new Error('FAIL: Invariant broken! reviewRuns is 0 but securityFindings > 0');
   }
-  console.log('✅ PASS: Invariant holds perfectly (reviewRuns: ' + dashboardData.stats.reviewRuns + ', findings: ' + dashboardData.stats.securityFindings + ')');
+  console.log(' PASS: Invariant holds perfectly (reviewRuns: ' + dashboardData.stats.reviewRuns + ', findings: ' + dashboardData.stats.securityFindings + ')');
 
   console.log('\n--- 3. VERIFYING AGENT ORCHESTRATOR SIMULATION (Run 1) ---');
   const sampleDiff1 = `--- a/app/api/checkout/route.ts
@@ -42,7 +42,7 @@ async function verifyAll() {
   if (res1.findings.length === 0 || res1.toolCallsCount === 0) {
     throw new Error('FAIL: Simulation Run 1 returned 0 findings or 0 tool calls!');
   }
-  console.log('✅ PASS: Simulation Run 1 completed with empirical findings!');
+  console.log(' PASS: Simulation Run 1 completed with empirical findings!');
 
   console.log('\n--- 4. VERIFYING AGENT ORCHESTRATOR SIMULATION (Run 2 - Clean Code) ---');
   const sampleDiff2 = `--- a/app/utils/math.ts
@@ -56,7 +56,7 @@ async function verifyAll() {
   const res2 = await runAgentOrchestrator(sampleDiff2, ['app/utils/math.ts'], 'test-run-2');
   const duration2 = Date.now() - t1;
   console.log(`Simulation Run 2 finished in ${duration2}ms with ${res2.toolCallsCount} tools, ${res2.findings.length} findings, provider: [${res2.providerUsed}]`);
-  console.log('✅ PASS: Simulation Run 2 completed gracefully!');
+  console.log(' PASS: Simulation Run 2 completed gracefully!');
 
   console.log('\n--- 5. VERIFYING AGENT ORCHESTRATOR SIMULATION (Run 3 - Unhandled Promise) ---');
   const sampleDiff3 = `--- a/lib/auth/session.ts
@@ -69,12 +69,12 @@ async function verifyAll() {
   const res3 = await runAgentOrchestrator(sampleDiff3, ['lib/auth/session.ts'], 'test-run-3');
   const duration3 = Date.now() - t2;
   console.log(`Simulation Run 3 finished in ${duration3}ms with ${res3.toolCallsCount} tools, ${res3.findings.length} findings, provider: [${res3.providerUsed}]`);
-  console.log('✅ PASS: Simulation Run 3 completed successfully!');
+  console.log(' PASS: Simulation Run 3 completed successfully!');
 
-  console.log('\n🎉 ALL SPRINT R1-R4 VERIFICATIONS PASSED 100% CLEANLY!');
+  console.log('\n ALL SPRINT R1-R4 VERIFICATIONS PASSED 100% CLEANLY!');
 }
 
 verifyAll().catch((err) => {
-  console.error('❌ Verification failed:', err);
+  console.error(' Verification failed:', err);
   process.exit(1);
 });

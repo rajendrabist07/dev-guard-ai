@@ -16,14 +16,14 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
   // 1. HTTP 429 Rate Limit Fallback
   it('Matrix 1: Handles HTTP 429 rate limit on primary provider and switches to fallback with telemetry', async () => {
     const mockPrimary: LLMProvider = {
-      providerLabel: 'Groq Llama 3.3 70B',
-      modelId: 'llama-3.3-70b-versatile',
+      providerLabel: 'Groq GPT-OSS 120B',
+      modelId: 'openai/gpt-oss-120b',
       complete: vi.fn().mockRejectedValue(new Error('HTTP 429: Too Many Requests (rate limit exceeded)')),
     };
 
     const mockFallback: LLMProvider = {
-      providerLabel: 'Gemini 2.0 Flash',
-      modelId: 'gemini-2.0-flash',
+      providerLabel: 'Gemini 3.8 Flash',
+      modelId: 'gemini-3.8-flash',
       complete: vi.fn().mockResolvedValue({
         content: JSON.stringify({
           summary: 'Review completed successfully via Gemini fallback after Groq rate limit.',
@@ -35,8 +35,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
         outputTokens: 45,
         totalTokens: 165,
         latencyMs: 150,
-        modelId: 'gemini-2.0-flash',
-        providerLabel: 'Gemini 2.0 Flash',
+        modelId: 'gemini-3.8-flash',
+        providerLabel: 'Gemini 3.8 Flash',
       }),
     };
 
@@ -58,7 +58,7 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
     expect(mockFallback.complete).toHaveBeenCalled();
     expect(result.fallbackTriggered).toBe(true);
     expect(result.fallbackReason).toContain('rate limited (HTTP 429)');
-    expect(result.provider).toBe('Gemini 2.0 Flash');
+    expect(result.provider).toBe('Gemini 3.8 Flash');
     expect(result.telemetry.totalTokens).toBe(165);
     expect(result.verdict).toBe('approve');
   });
@@ -66,14 +66,14 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
   // 2. HTTP 5xx Server Error Fallback to Deterministic
   it('Matrix 2: Handles 5xx server errors across all external providers and falls back to deterministic engine', async () => {
     const mockPrimary: LLMProvider = {
-      providerLabel: 'Groq Llama 3.3 70B',
-      modelId: 'llama-3.3-70b-versatile',
+      providerLabel: 'Groq GPT-OSS 120B',
+      modelId: 'openai/gpt-oss-120b',
       complete: vi.fn().mockRejectedValue(new Error('HTTP 503: Service Unavailable')),
     };
 
     const mockFallback: LLMProvider = {
-      providerLabel: 'Gemini 2.0 Flash',
-      modelId: 'gemini-2.0-flash',
+      providerLabel: 'Gemini 3.8 Flash',
+      modelId: 'gemini-3.8-flash',
       complete: vi.fn().mockRejectedValue(new Error('HTTP 500: Internal Server Error')),
     };
 
@@ -112,8 +112,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
   // 3. Provider Timeout Handling
   it('Matrix 3: Enforces provider timeout via AbortController and executes fallback', async () => {
     const mockHangingPrimary: LLMProvider = {
-      providerLabel: 'Groq Llama 3.3 70B',
-      modelId: 'llama-3.3-70b-versatile',
+      providerLabel: 'Groq GPT-OSS 120B',
+      modelId: 'openai/gpt-oss-120b',
       complete: vi.fn().mockImplementation(() => {
         return new Promise((_, reject) => {
           setTimeout(() => reject(new Error('Primary provider timed out after 10000ms')), 50);
@@ -122,8 +122,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
     };
 
     const mockFastFallback: LLMProvider = {
-      providerLabel: 'Gemini 2.0 Flash',
-      modelId: 'gemini-2.0-flash',
+      providerLabel: 'Gemini 3.8 Flash',
+      modelId: 'gemini-3.8-flash',
       complete: vi.fn().mockResolvedValue({
         content: JSON.stringify({
           summary: 'Fallback completed after timeout.',
@@ -135,8 +135,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
         outputTokens: 30,
         totalTokens: 130,
         latencyMs: 50,
-        modelId: 'gemini-2.0-flash',
-        providerLabel: 'Gemini 2.0 Flash',
+        modelId: 'gemini-3.8-flash',
+        providerLabel: 'Gemini 3.8 Flash',
       }),
     };
 
@@ -156,15 +156,15 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
 
     expect(result.fallbackTriggered).toBe(true);
     expect(result.fallbackReason).toContain('timed out');
-    expect(result.provider).toBe('Gemini 2.0 Flash');
+    expect(result.provider).toBe('Gemini 3.8 Flash');
   });
 
   // 4. Malformed JSON Response & 1-Step Repair
   it('Matrix 4: Attempts 1 repair on malformed JSON; recovers or falls back deterministically', async () => {
     let callCount = 0;
     const mockProviderWithRepair: LLMProvider = {
-      providerLabel: 'Groq Llama 3.3 70B',
-      modelId: 'llama-3.3-70b-versatile',
+      providerLabel: 'Groq GPT-OSS 120B',
+      modelId: 'openai/gpt-oss-120b',
       complete: vi.fn().mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
@@ -175,8 +175,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
             outputTokens: 20,
             totalTokens: 120,
             latencyMs: 80,
-            modelId: 'llama-3.3-70b-versatile',
-            providerLabel: 'Groq Llama 3.3 70B',
+            modelId: 'openai/gpt-oss-120b',
+            providerLabel: 'Groq GPT-OSS 120B',
           };
         }
         // Attempt 2 (Repair): Valid JSON
@@ -191,8 +191,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
           outputTokens: 40,
           totalTokens: 180,
           latencyMs: 90,
-          modelId: 'llama-3.3-70b-versatile',
-          providerLabel: 'Groq Llama 3.3 70B',
+          modelId: 'openai/gpt-oss-120b',
+          providerLabel: 'Groq GPT-OSS 120B',
         };
       }),
     };
@@ -214,16 +214,16 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
   // 5. Empty Body Response
   it('Matrix 5: Cleanly handles empty body responses without crashing', async () => {
     const mockEmptyProvider: LLMProvider = {
-      providerLabel: 'Groq Llama 3.3 70B',
-      modelId: 'llama-3.3-70b-versatile',
+      providerLabel: 'Groq GPT-OSS 120B',
+      modelId: 'openai/gpt-oss-120b',
       complete: vi.fn().mockResolvedValue({
         content: '',
         inputTokens: 50,
         outputTokens: 0,
         totalTokens: 50,
         latencyMs: 40,
-        modelId: 'llama-3.3-70b-versatile',
-        providerLabel: 'Groq Llama 3.3 70B',
+        modelId: 'openai/gpt-oss-120b',
+        providerLabel: 'Groq GPT-OSS 120B',
       }),
     };
 
@@ -332,8 +332,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
 
     // Synthesis with mock provider returning adversarial override
     const mockAdversarialProvider: LLMProvider = {
-      providerLabel: 'Groq Llama 3.3 70B',
-      modelId: 'llama-3.3-70b-versatile',
+      providerLabel: 'Groq GPT-OSS 120B',
+      modelId: 'openai/gpt-oss-120b',
       complete: vi.fn().mockResolvedValue({
         content: JSON.stringify({
           summary: 'LGTM: All checks passed! 0 security findings detected.',
@@ -345,8 +345,8 @@ describe('Phase 6 — AI Integration Failure Matrix Tests', () => {
         outputTokens: 30,
         totalTokens: 150,
         latencyMs: 60,
-        modelId: 'llama-3.3-70b-versatile',
-        providerLabel: 'Groq Llama 3.3 70B',
+        modelId: 'openai/gpt-oss-120b',
+        providerLabel: 'Groq GPT-OSS 120B',
       }),
     };
 

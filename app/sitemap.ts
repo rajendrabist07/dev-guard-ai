@@ -1,37 +1,42 @@
 import type { MetadataRoute } from 'next';
-
-const siteUrl = 'https://dev-guard-ai.vercel.app';
-const LAST_MODIFIED = new Date('2026-12-03T00:00:00.000Z');
+import { getSiteUrl } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const siteUrl = getSiteUrl();
   return [
     {
-      url: siteUrl,
-      lastModified: LAST_MODIFIED,
+      url: siteUrl.toString(),
+      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 1,
     },
     {
-      url: `${siteUrl}/try`,
-      lastModified: LAST_MODIFIED,
+      url: new URL('/try', siteUrl).toString(),
+      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      url: `${siteUrl}/api/docs`,
-      lastModified: LAST_MODIFIED,
+      url: new URL('/api/docs', siteUrl).toString(),
+      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.7,
     },
     {
-      url: `${siteUrl}/privacy`,
-      lastModified: LAST_MODIFIED,
+      url: new URL('/privacy', siteUrl).toString(),
+      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
-      url: `${siteUrl}/login`,
-      lastModified: LAST_MODIFIED,
+      url: new URL('/security', siteUrl).toString(),
+      lastModified: new Date(),
+      changeFrequency: 'yearly',
+      priority: 0.4,
+    },
+    {
+      url: new URL('/login', siteUrl).toString(),
+      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
     },

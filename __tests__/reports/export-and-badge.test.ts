@@ -35,7 +35,7 @@ describe('Public Badge & Compliance Reports (lib/badge & lib/reports)', () => {
       timestamp: '2026-08-19T10:00:00Z',
       status: 'completed',
       toolCallsCount: 3,
-      providerUsed: 'Groq Llama 3.3 70B',
+      providerUsed: 'Groq GPT-OSS 120B',
       findings: [
         {
           id: 'f1',
@@ -51,7 +51,7 @@ describe('Public Badge & Compliance Reports (lib/badge & lib/reports)', () => {
     };
 
     const md = generateMarkdownReport(reportData);
-    expect(md).toContain('# 🛡️ DevGuard AI — Automated Code Security & PR Review Report');
+    expect(md).toContain('# DevGuard — Automated Code Security & PR Review Report');
     expect(md).toContain('PR Number:** #88');
     expect(md).toContain('Critical Security Vulnerabilities');
     expect(md).toContain('Hardcoded payment secret');
@@ -68,6 +68,6 @@ describe('Public Badge & Compliance Reports (lib/badge & lib/reports)', () => {
 
     const md = generateMarkdownReport(cleanData);
     expect(md).toContain('PASS — No security advisories');
-    expect(md).toContain('ALL CHECKS PASSED');
+    expect(md).toContain('PASS: All checks passed');
   });
 });

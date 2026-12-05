@@ -27,6 +27,22 @@ describe('P0 Security — Edge Middleware Route Protection & Header Stripping (m
   });
 
   describe('2. Public Routes Pass Through', () => {
+    it.each([
+      '/opengraph-image',
+      '/twitter-image',
+      '/icon.svg',
+      '/apple-icon.png',
+      '/manifest.webmanifest',
+      '/sitemap.xml',
+      '/robots.txt',
+      '/try/result/public-id',
+    ])('does not redirect crawler asset or public share route %s', async (pathname) => {
+      const req = new NextRequest(`http://localhost:3000${pathname}`);
+      const res = await middleware(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('location')).toBeNull();
+    });
+
     it('allows access to public landing page /', async () => {
       const req = new NextRequest('http://localhost:3000/');
       const res = await middleware(req);

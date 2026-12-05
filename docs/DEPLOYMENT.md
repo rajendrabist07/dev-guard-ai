@@ -1,4 +1,4 @@
-# 🚀 DevGuard AI — Production Deployment & Rollback Guide
+#  DevGuard AI — Production Deployment & Rollback Guide
 
 **Last Updated:** November 2026  
 **Stack:** Next.js 15 (App Router), Supabase (PostgreSQL + Auth), Upstash (Redis + QStash), Vercel Serverless
@@ -70,8 +70,8 @@ Configure these variables in Vercel Project Settings:
 | `QSTASH_TOKEN` | Yes | Production (Server Only) | Upstash QStash authorization token |
 | `QSTASH_CURRENT_SIGNING_KEY` | Yes | Production (Server Only) | Inbound queue signature verification key |
 | `QSTASH_NEXT_SIGNING_KEY` | Optional | Production (Server Only) | Next signing key for seamless key rotation |
-| `GROQ_API_KEY` | Yes | Production (Server Only) | Primary LLM orchestrator API key (Llama 3.3 70B) |
-| `GEMINI_API_KEY` | Yes | Production (Server Only) | Fallback LLM orchestrator API key (Gemini 2.0 Flash) |
+| `GROQ_API_KEY` | Yes | Production (Server Only) | Primary LLM orchestrator API key (GPT-OSS 120B) |
+| `GEMINI_API_KEY` | Yes | Production (Server Only) | Fallback LLM orchestrator API key (Gemini 3.8 Flash) |
 
 ---
 

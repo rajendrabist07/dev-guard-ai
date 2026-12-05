@@ -23,7 +23,7 @@ This runbook documents production incident response, stuck-run recovery, provide
 ## 2. AI Provider Outage (Groq / Gemini)
 
 ### Behavior Under Failure
-- **Groq 429 / 5xx / Timeout:** `ResilientLLMProvider` (`lib/agent/providers/resilient-provider.ts`) trips its circuit breaker and automatically falls back to `GeminiProvider` (`gemini-2.0-flash`).
+- **Groq 429 / 5xx / Timeout:** `ResilientLLMProvider` (`lib/agent/providers/resilient-provider.ts`) trips its circuit breaker and automatically falls back to `GeminiProvider` (`gemini-3.8-flash`).
 - **Dual Provider Outage:** The orchestrator falls back to deterministic synthesis—all AST and OSV findings are preserved and posted to GitHub with a deterministic summary.
 - **Budget Exhaustion:** When `checkGlobalLlmBudget()` exceeds the configured daily ceiling, `/api/try` skips LLM calls and returns deterministic findings immediately.
 

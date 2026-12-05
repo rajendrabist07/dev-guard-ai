@@ -108,7 +108,7 @@ export default function Navbar() {
           <BrandMark size={34} />
           <div className="flex flex-col">
             <span className="font-bold text-base text-zinc-50 tracking-tight whitespace-nowrap">
-              DevGuard <span className="text-indigo-400">AI</span>
+              DevGuard
             </span>
             <span className="text-xs text-zinc-400 font-mono whitespace-nowrap hidden sm:block">
               PR Security Agent

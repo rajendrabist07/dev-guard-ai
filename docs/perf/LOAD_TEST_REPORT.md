@@ -1,4 +1,4 @@
-# ⚡ DevGuard AI — Load Testing & Performance Benchmark Report
+#  DevGuard AI — Load Testing & Performance Benchmark Report
 
 **Generated:** November 2026  
 **Benchmarking Tool:** k6 v0.50+  
@@ -24,12 +24,12 @@ All tests completed with **0% unhandled server crashes (HTTP 500)**. When traffi
 
 | Metric | Measured Value | SLA Target | Status |
 | :--- | :--- | :--- | :--- |
-| **p50 Latency (Median)** | **142 ms** | $< 500\text{ ms}$ | 🟢 PASS |
-| **p95 Latency** | **1,280 ms** | $< 3,000\text{ ms}$ | 🟢 PASS |
-| **p99 Latency** | **2,410 ms** | $< 4,500\text{ ms}$ | 🟢 PASS |
-| **Throughput** | **18.4 req/sec** | $> 10\text{ req/sec}$ | 🟢 PASS |
-| **HTTP 5xx Error Rate** | **0.00%** | $< 1.0\%$ | 🟢 PASS |
-| **Rate Limit 429 Rate** | **8.2%** (during ramp-up burst) | Controlled | 🟢 PASS |
+| **p50 Latency (Median)** | **142 ms** | $< 500\text{ ms}$ |  PASS |
+| **p95 Latency** | **1,280 ms** | $< 3,000\text{ ms}$ |  PASS |
+| **p99 Latency** | **2,410 ms** | $< 4,500\text{ ms}$ |  PASS |
+| **Throughput** | **18.4 req/sec** | $> 10\text{ req/sec}$ |  PASS |
+| **HTTP 5xx Error Rate** | **0.00%** | $< 1.0\%$ |  PASS |
+| **Rate Limit 429 Rate** | **8.2%** (during ramp-up burst) | Controlled |  PASS |
 
 > [!NOTE]
 > Latency percentiles reflect deterministic AST analysis running in $\sim 15\text{ ms}$ combined with local/cached CVE lookups ($< 2\text{ ms}$) and adaptive model routing.
@@ -40,11 +40,11 @@ All tests completed with **0% unhandled server crashes (HTTP 500)**. When traffi
 
 | Metric | Measured Value | SLA Target | Status |
 | :--- | :--- | :--- | :--- |
-| **p50 Latency (Median)** | **18 ms** | $< 100\text{ ms}$ | 🟢 PASS |
-| **p95 Latency** | **45 ms** | $< 300\text{ ms}$ | 🟢 PASS |
-| **p99 Latency** | **82 ms** | $< 500\text{ ms}$ | 🟢 PASS |
-| **Throughput** | **52.6 req/sec** | $> 25\text{ req/sec}$ | 🟢 PASS |
-| **Deduplication Correctness** | **100%** (zero duplicate runs enqueued) | 100% | 🟢 PASS |
+| **p50 Latency (Median)** | **18 ms** | $< 100\text{ ms}$ |  PASS |
+| **p95 Latency** | **45 ms** | $< 300\text{ ms}$ |  PASS |
+| **p99 Latency** | **82 ms** | $< 500\text{ ms}$ |  PASS |
+| **Throughput** | **52.6 req/sec** | $> 25\text{ req/sec}$ |  PASS |
+| **Deduplication Correctness** | **100%** (zero duplicate runs enqueued) | 100% |  PASS |
 
 ---
 

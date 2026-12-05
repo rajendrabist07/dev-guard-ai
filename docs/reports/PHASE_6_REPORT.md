@@ -1,5 +1,7 @@
 # Phase 6 Engineering Report: AI Integration Depth & Reliability
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 ## 1. Executive Summary
 
 Phase 6 hardens DevGuard AI's core AI integration layer, transforming synthesis and tool execution into a production-grade, empirical, fail-safe architecture.
@@ -10,7 +12,7 @@ Phase 6 hardens DevGuard AI's core AI integration layer, transforming synthesis 
 3. **Strict Structured Output & Single Repair**: Replaced loose text fallbacks with strict Zod schema validation (`ReviewSynthesisSchema`). On schema or JSON parse failure, the engine initiates exactly one automated repair attempt before falling back to the deterministic rule engine. The legacy "accept any text $\ge 10$ chars" path has been completely removed.
 4. **Referential Integrity**: The referential validator verifies every `findingId` in the LLM's output against actual tool findings. Any hallucinated finding ID is discarded, and telemetry tracks dropped IDs.
 5. **Cryptographic Nonce Injection Defense**: Prompt boundaries employ cryptographically secure random nonces (`<<<UNTRUSTED_CONTENT_NONCE_${nonce}>>>`), immune to boundary escaping. Structural consistency checks reject false approval assertions when diagnostic tools identify issues.
-6. **Provider Abstraction & Multi-Tier Resilience**: Multi-tier architecture (`GroqProvider` ➡️ `GeminiProvider` ➡️ `DeterministicEngine`) with circuit breakers, `AbortController` timeouts, and transparent token/cost accounting.
+6. **Provider Abstraction & Multi-Tier Resilience**: Multi-tier architecture (`GroqProvider` ️ `GeminiProvider` ️ `DeterministicEngine`) with circuit breakers, `AbortController` timeouts, and transparent token/cost accounting.
 7. **Empirical Evaluation System**: Expanded benchmark to 64 test cases divided into development (`evals/dev-dataset.json`) and held-out (`evals/held-out-dataset.json`) splits, with 34 adversarial prompt injection payloads and 95% Wilson score confidence intervals.
 
 ---
@@ -21,7 +23,7 @@ Phase 6 hardens DevGuard AI's core AI integration layer, transforming synthesis 
 - `types.ts`: Defined `LLMProvider`, `ChatMessage`, `ToolDefinition`, `ToolCallRequest`, `CompletionOptions`, `ProviderResponse`.
 - `groq-provider.ts`: Groq Llama 3.3 70B integration with native tool calling and `response_format: { type: 'json_object' }`.
 - `gemini-provider.ts`: Google Gemini 2.0 Flash integration with native function declarations and structured JSON output.
-- `resilient-provider.ts`: Shared resilience wrapper with circuit breaker fallback (Groq 429/timeout ➡️ Gemini ➡️ Deterministic Engine) and token cost telemetry.
+- `resilient-provider.ts`: Shared resilience wrapper with circuit breaker fallback (Groq 429/timeout ️ Gemini ️ Deterministic Engine) and token cost telemetry.
 
 ### B. Native Tool Calling Orchestrator (`lib/agent/orchestrator.ts`)
 - Exposes tools to LLMs via function calling:

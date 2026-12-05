@@ -36,6 +36,6 @@ test.describe('E2E — Full Keyboard Navigation & Focus Accessibility', () => {
   test('escape key dismisses modal dialogs or toasts', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Escape');
-    await expect(page).toHaveTitle(/DevGuard AI/i);
+    await expect(page).toHaveTitle(/DevGuard/i);
   });
 });

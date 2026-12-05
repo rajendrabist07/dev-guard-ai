@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { ToastProvider } from '@/components/ui/Toast';
+import { getSiteUrl } from '@/lib/site';
 import './globals.css';
 
 const inter = Inter({
@@ -15,14 +16,14 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains-mono',
 });
 
-const siteUrl = 'https://dev-guard-ai.vercel.app';
-const title = 'DevGuard AI — Autonomous PR Security & Empirical Review Agent';
+const siteUrl = getSiteUrl();
+const title = 'DevGuard — PR Security Reviews';
 const description =
   'Autonomous pull request review agent that verifies code via AST static analysis across 13 CWE classes, OSV.dev dependency scans, and invariant assertions before AI synthesis.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title,
+  metadataBase: siteUrl,
+  title: { default: title, template: '%s | DevGuard' },
   description,
   applicationName: 'DevGuard AI',
   alternates: {
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/favicon.ico', sizes: '32x32' },
       { url: '/icon.png', sizes: '512x512', type: 'image/png' },
     ],
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: siteUrl,
+    url: siteUrl.toString(),
     siteName: 'DevGuard AI',
     title,
     description,

@@ -105,7 +105,7 @@ export default function ReviewDetailModal({ run, findings, onClose }: ReviewDeta
         {/* Modal Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
           <ModelTransparencyPanel
-            providerUsed={run.provider_used || 'Groq Llama 3.3 70B'}
+            providerUsed={run.provider_used || 'Groq GPT-OSS 120B'}
             fallbackReason={run.fallback_reason || undefined}
             agentTrace={run.agent_trace}
             toolCallsCount={run.tool_calls_count}

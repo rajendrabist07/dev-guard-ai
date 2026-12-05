@@ -56,7 +56,7 @@ async function testReportExports() {
   if (!md1.includes('SQL Injection risk') || !md1.includes('GHSA-4w2v-q235-vp99') || !md1.includes('Critical Security Vulnerabilities')) {
     throw new Error('FAIL: Markdown report missing expected findings or summary sections');
   }
-  console.log('✅ TEST 1 PASSED: Multi-finding Markdown report generated accurately.');
+  console.log(' TEST 1 PASSED: Multi-finding Markdown report generated accurately.');
 
   // Case 2: Clean Zero-Findings Report
   console.log('\n[TEST 2] Generating Clean "All-Clear" Markdown report...');
@@ -74,17 +74,17 @@ async function testReportExports() {
 
   const md2 = generateMarkdownReport(report2Data);
   console.log('Generated Clean Markdown length:', md2.length, 'characters.');
-  if (!md2.includes('ALL CHECKS PASSED') || !md2.includes('PASS — No security advisories')) {
+  if (!md2.includes('PASS: All checks passed') || !md2.includes('PASS — No security advisories')) {
     throw new Error('FAIL: Clean report did not format zero-findings positive state correctly');
   }
-  console.log('✅ TEST 2 PASSED: Clean 0-findings Markdown report generated accurately.');
+  console.log(' TEST 2 PASSED: Clean 0-findings Markdown report generated accurately.');
 
   console.log('\n==========================================================');
-  console.log('✅ ALL SPRINT U2 REPORT EXPORT TESTS PASSED!');
+  console.log(' ALL SPRINT U2 REPORT EXPORT TESTS PASSED!');
   console.log('==========================================================');
 }
 
 testReportExports().catch((err) => {
-  console.error('\n❌ REPORT EXPORT TEST FAILED:', err);
+  console.error('\n REPORT EXPORT TEST FAILED:', err);
   process.exit(1);
 });

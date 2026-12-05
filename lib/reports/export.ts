@@ -25,7 +25,7 @@ export function generateMarkdownReport(data: ReportData): string {
   const infoCount = data.findings.filter((f) => f.severity === 'info').length;
   const totalFindings = data.findings.length;
 
-  let md = `# 🛡️ DevGuard AI — Automated Code Security & PR Review Report\n\n`;
+  let md = `# DevGuard — Automated Code Security & PR Review Report\n\n`;
   md += `**Report Generated:** ${dateStr}  \n`;
   md += `**Review Target:** ${data.title}  \n`;
   if (data.prNumber) md += `**PR Number:** #${data.prNumber}  \n`;
@@ -36,23 +36,23 @@ export function generateMarkdownReport(data: ReportData): string {
   if (data.providerUsed) md += `**Agent Orchestrator:** ${data.providerUsed}  \n`;
 
   md += `\n---\n\n`;
-  md += `## 📊 Executive Summary\n\n`;
+  md += `## Executive Summary\n\n`;
   md += `| Metric | Count | Status |\n`;
   md += `| :--- | :--- | :--- |\n`;
-  md += `| **Critical Security Vulnerabilities** | **${criticalCount}** | ${criticalCount > 0 ? '🔴 Immediate Fix Required' : '🟢 None Detected'} |\n`;
-  md += `| **Warnings & Code Quality** | **${warningCount}** | ${warningCount > 0 ? '🟡 Attention Recommended' : '🟢 Clean'} |\n`;
-  md += `| **Informational Notices** | **${infoCount}** | 🔵 Info |\n`;
-  md += `| **Total Findings Identified** | **${totalFindings}** | ${totalFindings === 0 ? '🛡️ ALL CHECKS PASSED' : '⚠️ Action Items Pending'} |\n\n`;
+  md += `| **Critical Security Vulnerabilities** | **${criticalCount}** | ${criticalCount > 0 ? 'CRITICAL: Immediate fix required' : 'PASS: None detected'} |\n`;
+  md += `| **Warnings & Code Quality** | **${warningCount}** | ${warningCount > 0 ? 'WARNING: Attention recommended' : 'PASS: Clean'} |\n`;
+  md += `| **Informational Notices** | **${infoCount}** | INFO |\n`;
+  md += `| **Total Findings Identified** | **${totalFindings}** | ${totalFindings === 0 ? 'PASS: All checks passed' : 'WARNING: Action items pending'} |\n\n`;
 
   if (totalFindings === 0) {
     md += `> [!NOTE]\n`;
     md += `> **PASS — No security advisories or AST linter errors were detected.**\n`;
-    md += `> All automated checks, dependency vulnerability scans (OSV.dev), and test suite assertions completed successfully with clean results.\n\n`;
+    md += `> This report summarizes the findings recorded for this review. Test execution status is not included.\n\n`;
   } else {
-    md += `## 🔍 Detailed Findings & Actionable Remediations\n\n`;
+    md += `## Detailed Findings & Actionable Remediations\n\n`;
     data.findings.forEach((finding, idx) => {
-      const sevIcon = finding.severity === 'critical' ? '🔴 CRITICAL' : finding.severity === 'warning' ? '🟡 WARNING' : '🔵 INFO';
-      md += `### ${idx + 1}. [${sevIcon}] \`${finding.file_path}\` (Line ${finding.line})\n\n`;
+      const severity = finding.severity.toUpperCase();
+      md += `### ${idx + 1}. [${severity}] \`${finding.file_path}\` (Line ${finding.line})\n\n`;
       md += `- **Tool Source:** \`${finding.tool_source || 'AST Linter'}\`\n`;
       md += `- **Description:** ${finding.message}\n\n`;
 
@@ -64,7 +64,7 @@ export function generateMarkdownReport(data: ReportData): string {
     });
   }
 
-  md += `## ⚙️ Verification Architecture\n\n`;
+  md += `## Verification Architecture\n\n`;
   md += `DevGuard AI employs an autonomous multi-step reasoning loop combining:\n`;
   md += `1. **AST Static Code Linter**: Detects direct SQL concatenation, unescaped queries, hardcoded secrets, and unhandled promises.\n`;
   md += `2. **OSV.dev Vulnerability Scanner**: Queries package manifests against the Google Open Source Vulnerability database for known CVEs and prototype pollutions.\n`;

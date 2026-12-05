@@ -1,5 +1,7 @@
 # Phase 7 — Frontend, UI/UX, Accessibility, and Performance Report
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 **Date:** 2026-11-24  
 **Project:** DevGuard AI  
 **Author:** Staff Full-Stack, Security, and AI Engineer  

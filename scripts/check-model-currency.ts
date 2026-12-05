@@ -27,7 +27,7 @@ export async function checkModelCurrency(options?: {
   const checks: ModelCurrencyResult['checks'] = [];
 
   // 1. Check Groq model list
-  const groqModelId = MODELS.GROQ_LLAMA_70B.id;
+  const groqModelId = MODELS.GROQ_GPT_OSS_120B.id;
   if (!groqKey || groqKey.includes('your_groq_api_key')) {
     checks.push({ provider: 'groq', configuredModelId: groqModelId, found: false, skipped: true });
   } else {

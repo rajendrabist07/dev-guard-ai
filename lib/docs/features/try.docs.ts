@@ -65,7 +65,7 @@ export const tryPaths = {
             trace: [],
             summary: 'Detected 1 critical SQL injection pattern in app/api/checkout/route.ts.',
             findings: [],
-            providerUsed: 'Groq (Llama 3.3 70B)',
+            providerUsed: 'Groq (GPT-OSS 120B)',
           }
         ),
         '400': { $ref: '#/components/responses/ValidationError' },

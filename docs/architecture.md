@@ -11,7 +11,7 @@
 3. **Deterministic Analysis & AI Orchestration (`lib/agent/`):**
    - **AST Analyzer (`lib/agent/tools/ast-analyzer.ts`):** TypeScript Compiler API visitor checking 9 CWE classes.
    - **Lockfile Scanner (`lib/agent/tools/deps-scan.ts`, `lockfile-parser.ts`):** Resolves exact versions from `package-lock.json`, `yarn.lock`, and `pnpm-lock.yaml`, querying `api.osv.dev` with 24h Upstash Redis caching.
-   - **Resilient LLM Provider (`lib/agent/providers/`):** `GroqProvider` (`llama-3.3-70b-versatile`) with circuit breaker and `GeminiProvider` (`gemini-2.0-flash`) fallback, strict Zod output schema (`ReviewSynthesisSchema`), 1-repair retry, and referential finding-ID validation.
+   - **Resilient LLM Provider (`lib/agent/providers/`):** `GroqProvider` (`openai/gpt-oss-120b`) with circuit breaker and `GeminiProvider` (`gemini-3.8-flash`) fallback, strict Zod output schema (`ReviewSynthesisSchema`), 1-repair retry, and referential finding-ID validation.
 4. **Persistence & Observability (`lib/db/supabase.ts`, `lib/observability/`):**
    - Supabase Postgres (`db/migrations/`) with Row-Level Security, redacted structured logging (`system_logs`), and Vercel Cron watchdog/retention jobs (`vercel.json`).
 

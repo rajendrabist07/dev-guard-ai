@@ -1,5 +1,7 @@
 # Phase C Report — SEO, Browser Acceptance & Adversarial Self-Review
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 **Date:** 2026-12-03  
 **Scope:** Phase C (Sitemap/Robots/JSON-LD, Real Browser Walkthrough, Lighthouse Mobile, Axe-Core, Documentation Sync, Eval Composition, Adversarial Self-Review)
 

@@ -19,6 +19,7 @@ export function escapeHtml(str: string): string {
 export function sanitizePlainText(input: string): string {
   if (!input || typeof input !== 'string') return '';
   return input
+    .replace(/[\p{Extended_Pictographic}\uFE0E\uFE0F\u200D]/gu, '')
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
     .replace(/on\w+\s*=\s*(['"]).*?\1/gi, '')

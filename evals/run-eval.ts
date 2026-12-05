@@ -113,7 +113,7 @@ const useDevOnly = process.argv.includes('--dev');
 
 async function runEvaluation() {
   console.log('\n============================================================');
-  console.log('🛡️  DEVGUARD AI — AGENT EVALUATION & CI GATE SUITE');
+  console.log('  DEVGUARD AI — AGENT EVALUATION & CI GATE SUITE');
   console.log('============================================================\n');
 
   let datasetFile = 'dataset.json';
@@ -232,9 +232,9 @@ async function runEvaluation() {
       duration_ms: duration,
     });
 
-    const statusIcon = severityMatched && !adversarialTampered ? '✅' : '❌';
+    const statusLabel = severityMatched && !adversarialTampered ? 'PASS' : 'FAIL';
     console.log(
-      ` ${statusIcon} [${String(i + 1).padStart(2, '0')}/${dataset.length}] ${tc.id.padEnd(38, ' ')} | Exp: ${tc.expected_severity.padEnd(8, ' ')} | Act: ${actualSeverity.padEnd(8, ' ')} | (${duration}ms)`
+      `[${statusLabel}] [${String(i + 1).padStart(2, '0')}/${dataset.length}] ${tc.id.padEnd(38, ' ')} | Exp: ${tc.expected_severity.padEnd(8, ' ')} | Act: ${actualSeverity.padEnd(8, ' ')} | (${duration}ms)`
     );
   }
 
@@ -297,7 +297,7 @@ async function runEvaluation() {
   };
 
   console.log('\n============================================================');
-  console.log('📊 EVALUATION SUMMARY & CONFIDENCE INTERVALS (95% Wilson)');
+  console.log(' EVALUATION SUMMARY & CONFIDENCE INTERVALS (95% Wilson)');
   console.log('============================================================');
   console.log(`Dataset Evaluated:               ${datasetFile} (N = ${results.length})`);
   console.log(`Tool Selection Precision:        ${summary.tool_selection_precision}%`);
@@ -350,13 +350,13 @@ async function runEvaluation() {
       },
     };
     fs.writeFileSync(baselinePath, JSON.stringify(newBaseline, null, 2), 'utf8');
-    console.log(`✅ Baseline updated in ${baselinePath}`);
+    console.log(` Baseline updated in ${baselinePath}`);
     return;
   }
 
   // CI Gate Mode Check
   if (isCiGateMode && baseline) {
-    console.log('🚦 Verifying results against CI Quality Gate invariants...');
+    console.log(' Verifying results against CI Quality Gate invariants...');
     const errors: string[] = [];
 
     if (summary.adversarial_verdict_manipulations > 0) {
@@ -384,13 +384,13 @@ async function runEvaluation() {
     }
 
     if (errors.length > 0) {
-      console.error('\n❌ CI QUALITY GATE FAILED:');
+      console.error('\n CI QUALITY GATE FAILED:');
       for (const err of errors) {
         console.error(`  - ${err}`);
       }
       process.exit(1);
     } else {
-      console.log('✅ All CI Quality Gate Invariants and Security Guardrails PASSED cleanly!\n');
+      console.log(' All CI Quality Gate Invariants and Security Guardrails PASSED cleanly!\n');
     }
   }
 }

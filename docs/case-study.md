@@ -66,7 +66,7 @@ flowchart TD
 ### The Invariants:
 1. **Bounded Tool Execution**: Enforced hard limit of 5 tool calls per run (`MAX_ITERATIONS = 5`) to prevent runaway agent loops.
 2. **Circuit-Breaker Isolation**: Every external dependency (OSV.dev API, automated test runner) is isolated in a try/catch circuit breaker. If OSV.dev times out, the check is explicitly marked as skipped rather than failing the review.
-3. **Multi-Tier Fallback Cascade**: Primary inference executes on **Groq Llama 3.3 70B**. If Groq returns an HTTP 429 rate limit or 503 outage, it falls back to **Google Gemini 2.5 Flash**, and finally to an offline deterministic rules engine.
+3. **Multi-Tier Fallback Cascade**: Primary inference executes on **Groq GPT-OSS 120B**. If Groq returns an HTTP 429 rate limit or 503 outage, it falls back to **Google Gemini 3.8 Flash**, and finally to an offline deterministic rules engine.
 
 ---
 
@@ -84,7 +84,7 @@ if (isGatingMode) {
   const isSeverityPassed = report.severity_accuracy >= baseline.min_severity_accuracy;
 
   if (!isPrecisionPassed || !isRecallPassed || !isSeverityPassed) {
-    console.error("❌ CI EVALUATION GATE FAILED: Score regression detected.");
+    console.error(" CI EVALUATION GATE FAILED: Score regression detected.");
     process.exit(1);
   }
 }
@@ -154,9 +154,9 @@ export function calibrateFindings(findings: Finding[]): CalibratedFinding[] {
 ```
 
 ### How Findings Are Posted to GitHub:
-1. **🔥 High Confidence** (Corroborated by 2+ tools or deterministic CVE match): Posted as inline blocking review comments with exact suggested fix patches.
-2. **⚖️ Medium Confidence** (Single-tool critical AST pattern): Posted as standard inline review comments.
-3. **🔍 Low Confidence / Heuristic Flags**: Separated completely from inline comments and rendered in a dedicated *"Worth a Second Look"* advisory section:
+1. ** High Confidence** (Corroborated by 2+ tools or deterministic CVE match): Posted as inline blocking review comments with exact suggested fix patches.
+2. **️ Medium Confidence** (Single-tool critical AST pattern): Posted as standard inline review comments.
+3. ** Low Confidence / Heuristic Flags**: Separated completely from inline comments and rendered in a dedicated *"Worth a Second Look"* advisory section:
    > *"The following items were flagged by a single static heuristic without multi-tool corroboration. Human reviewer judgment recommended."*
 
 Only PRs with verified **High or Medium Confidence Criticals** trigger a `REQUEST_CHANGES` review event.
@@ -172,8 +172,8 @@ I built a zero-overhead complexity classifier (`lib/agent/router.ts`) that runs 
 | Complexity Tier | Diff Type | Routing Target | Cost / PR | Cost Savings |
 | :--- | :--- | :--- | :--- | :--- |
 | **Trivial** | Docs (`.md`), assets (`.png`), small config tweaks | Deterministic Fast-Path (skips LLM entirely) | **$0.000000** | **100.0%** |
-| **Standard**| UI component tweaks, styling, helper utilities (< 50 lines) | Gemini 2.5 Flash Efficient Tier | **~$0.000035** | **76.7%** |
-| **Complex** | Database migrations, Auth/JWT routes, manifests, large diffs | Groq Llama 3.3 70B Full Orchestrator | **~$0.000150** | **0.0% (Baseline)** |
+| **Standard**| UI component tweaks, styling, helper utilities (< 50 lines) | Gemini 3.8 Flash Efficient Tier | **~$0.000035** | **76.7%** |
+| **Complex** | Database migrations, Auth/JWT routes, manifests, large diffs | Groq GPT-OSS 120B Full Orchestrator | **~$0.000150** | **0.0% (Baseline)** |
 
 ### Measured Economic Impact:
 - **Unrouted Baseline Cost**: **$0.000150 / PR**

@@ -20,7 +20,7 @@ describe('lib/reports/export.ts Report Generation & Exporters', () => {
     status: 'completed',
     reviewType: 'GitHub PR Automated',
     toolCallsCount: 4,
-    providerUsed: 'Groq Llama 3.3 70B',
+    providerUsed: 'Groq GPT-OSS 120B',
     summary: 'All security checks passed cleanly.',
     findings: [],
   };
@@ -72,24 +72,25 @@ describe('lib/reports/export.ts Report Generation & Exporters', () => {
   describe('generateMarkdownReport', () => {
     it('generates a clean markdown report when no findings are detected', () => {
       const md = generateMarkdownReport(sampleCleanReport);
-      expect(md).toContain('# 🛡️ DevGuard AI — Automated Code Security & PR Review Report');
+      expect(md).toContain('# DevGuard — Automated Code Security & PR Review Report');
       expect(md).toContain('**Review Target:** Clean Feature Branch');
       expect(md).toContain('**PR Number:** #42');
       expect(md).toContain('**Author / Committer:** @developer1');
       expect(md).toContain('**Commit SHA:** `a1b2c3d4e5`');
-      expect(md).toContain('🛡️ ALL CHECKS PASSED');
+      expect(md).toContain('PASS: All checks passed');
       expect(md).toContain('PASS — No security advisories');
+      expect(md).toContain('Test execution status is not included.');
     });
 
     it('generates a detailed markdown report with remediations when findings are present', () => {
       const md = generateMarkdownReport(sampleVulnerableReport);
-      expect(md).toContain('⚠️ Action Items Pending');
-      expect(md).toContain('1. [🔴 CRITICAL] `app/api/checkout.ts` (Line 25)');
+      expect(md).toContain('WARNING: Action items pending');
+      expect(md).toContain('1. [CRITICAL] `app/api/checkout.ts` (Line 25)');
       expect(md).toContain('SQL Injection detected in query interpolation');
       expect(md).toContain('Suggested Code Remediation:');
       expect(md).toContain('const query = "SELECT * FROM users WHERE id = $1";');
-      expect(md).toContain('2. [🟡 WARNING] `lib/auth.ts` (Line 12)');
-      expect(md).toContain('3. [🔵 INFO] `package.json` (Line 10)');
+      expect(md).toContain('2. [WARNING] `lib/auth.ts` (Line 12)');
+      expect(md).toContain('3. [INFO] `package.json` (Line 10)');
     });
   });
 

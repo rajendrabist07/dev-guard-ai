@@ -569,28 +569,28 @@ export async function postGitHubReviewComment(
         const skippedPaths = truncation.skippedFilePaths ?? [];
         const analyzedList = analyzedPaths.slice(0, 15).map((p) => `\`${p}\``).join(', ');
         const skippedList = skippedPaths.slice(0, 15).map((p) => `\`${p}\``).join(', ');
-        additionalNotesSection += `\n\n> 📋 **Review Scope Notice**: Analyzed ${truncation.analyzedFilesCount} of ${truncation.totalFilesCount} changed files${analyzedList ? ` (${analyzedList}${analyzedPaths.length > 15 ? ', …' : ''})` : ''}.`;
+        additionalNotesSection += `\n\n>  **Review Scope Notice**: Analyzed ${truncation.analyzedFilesCount} of ${truncation.totalFilesCount} changed files${analyzedList ? ` (${analyzedList}${analyzedPaths.length > 15 ? ', …' : ''})` : ''}.`;
         if (truncation.isTruncated) {
           additionalNotesSection += ` **Skipped (${truncation.skippedFilesCount} skipped due to review cap)**: ${skippedList || 'exceeded file cap'}.`;
         }
       }
 
       if (options?.failedFiles && options.failedFiles.length > 0) {
-        additionalNotesSection += `\n\n> ⚠️ **Partial Failure**: ${options.failedFiles.length} file(s) failed analysis: ${options.failedFiles.slice(0, 10).map((f) => `\`${f}\``).join(', ')}.`;
+        additionalNotesSection += `\n\n> ️ **Partial Failure**: ${options.failedFiles.length} file(s) failed analysis: ${options.failedFiles.slice(0, 10).map((f) => `\`${f}\``).join(', ')}.`;
       }
 
       if (options?.suppressedCount && options.suppressedCount > 0) {
-        additionalNotesSection += `\n\n> 🔧 **Config**: ${options.suppressedCount} findings suppressed by config (\`.devguard.yml\` from base branch).`;
+        additionalNotesSection += `\n\n>  **Config**: ${options.suppressedCount} findings suppressed by config (\`.devguard.yml\` from base branch).`;
       }
 
       if (testExecutionNotice) {
-        additionalNotesSection += `\n\n> 🧪 **Test Suite Status**: ${sanitizeGitHubText(testExecutionNotice)}`;
+        additionalNotesSection += `\n\n>  **Test Suite Status**: ${sanitizeGitHubText(testExecutionNotice)}`;
       } else {
-        additionalNotesSection += `\n\n> ℹ️ **Test Suite Status**: tests: not executed — install \`devguard-action\` to enable.`;
+        additionalNotesSection += `\n\n> **Test Suite Status**: tests: not executed — install \`devguard-action\` to enable.`;
       }
 
       if (outOfDiffFindings.length > 0) {
-        additionalNotesSection += `\n\n### 📌 Findings in Surrounding Code (Outside Modified Diff)\n*The following findings were detected in modified files but fall outside the changed diff lines:*\n\n` +
+        additionalNotesSection += `\n\n###  Findings in Surrounding Code (Outside Modified Diff)\n*The following findings were detected in modified files but fall outside the changed diff lines:*\n\n` +
           outOfDiffFindings
             .map(
               (f) => `- **${f.file_path}:${f.line}** [${f.severity.toUpperCase()}]: ${sanitizeGitHubText(f.message)}`
@@ -599,7 +599,7 @@ export async function postGitHubReviewComment(
       }
 
       if (lowConfidenceFindings.length > 0) {
-        additionalNotesSection += `\n\n### 🔍 Worth a Second Look (Heuristic / Low-Confidence Flags)\n*The following items were flagged by a single static heuristic without multi-tool corroboration. Human reviewer judgment recommended:*\n\n` +
+        additionalNotesSection += `\n\n###  Worth a Second Look (Heuristic / Low-Confidence Flags)\n*The following items were flagged by a single static heuristic without multi-tool corroboration. Human reviewer judgment recommended:*\n\n` +
           lowConfidenceFindings
             .map(
               (f) => `- **${f.file_path}:${f.line}** (${f.tool_source}): ${sanitizeGitHubText(f.message)}`
@@ -609,7 +609,7 @@ export async function postGitHubReviewComment(
 
       const safeSummary = sanitizeGitHubText(summaryText);
       const summaryBody = `${DEVGUARD_COMMENT_MARKER}
-## 🛡️ DevGuard AI Security & Quality Review
+## ️ DevGuard AI Security & Quality Review
 
 ${safeSummary}${additionalNotesSection}
 
@@ -679,7 +679,7 @@ ${safeSummary}${additionalNotesSection}
                 owner,
                 repo,
                 comment_id: rec.github_comment_id,
-                body: `✅ **Resolved** in commit \`${commitSha.slice(0, 7)}\` (no longer detected at \`${rec.file_path}:${rec.line}\`).`,
+                body: ` **Resolved** in commit \`${commitSha.slice(0, 7)}\` (no longer detected at \`${rec.file_path}:${rec.line}\`).`,
               });
             } catch {
               // Comment may have been manually deleted
@@ -697,7 +697,7 @@ ${safeSummary}${additionalNotesSection}
           .slice(0, 10);
 
         for (const finding of newInlineFindings) {
-          const confidenceBadge = finding.confidence === 'high' ? '🔥 HIGH CONFIDENCE' : '⚖️ MEDIUM CONFIDENCE';
+          const confidenceBadge = finding.confidence === 'high' ? ' HIGH CONFIDENCE' : '️ MEDIUM CONFIDENCE';
           const corroborationText =
             finding.corroboration_sources && finding.corroboration_sources.length > 1
               ? `(Corroborated by: ${finding.corroboration_sources.join(', ')})`
@@ -736,7 +736,7 @@ ${finding.suggested_fix ? `\`\`\`suggestion\n${sanitizeGitHubText(finding.sugges
 
       // Legacy fallback when issues API is not mocked (e.g. older unit tests)
       const comments = inlineFindings.map((finding) => {
-        const confidenceBadge = finding.confidence === 'high' ? '🔥 HIGH CONFIDENCE' : '⚖️ MEDIUM CONFIDENCE';
+        const confidenceBadge = finding.confidence === 'high' ? ' HIGH CONFIDENCE' : '️ MEDIUM CONFIDENCE';
         const corroborationText =
           finding.corroboration_sources && finding.corroboration_sources.length > 1
             ? `(Corroborated by: ${finding.corroboration_sources.join(', ')})`

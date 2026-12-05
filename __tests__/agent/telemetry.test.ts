@@ -9,15 +9,15 @@ describe('Sprint W3: Cost, Latency & OSV Cache Telemetry', () => {
   });
 
   it('calculates realistic token costs for Groq and Gemini providers', () => {
-    // 1000 input tokens, 200 output tokens on Groq Llama 3.3 70B
-    const groqCost = calculateEstimatedCost('Groq Llama 3.3 70B', 1000, 200);
+    // 1000 input tokens, 200 output tokens on Groq GPT-OSS 120B
+    const groqCost = calculateEstimatedCost('Groq GPT-OSS 120B', 1000, 200);
     expect(groqCost).toBeGreaterThan(0);
     expect(groqCost).toBeLessThan(0.01); // $0.00075 approx
 
-    // 1000 input tokens, 200 output tokens on Gemini 2.5 Flash
-    const geminiCost = calculateEstimatedCost('Gemini 2.5 Flash', 1000, 200);
+    // 1000 input tokens, 200 output tokens on Gemini 3.8 Flash
+    const geminiCost = calculateEstimatedCost('Gemini 3.8 Flash', 1000, 200);
     expect(geminiCost).toBeGreaterThan(0);
-    expect(geminiCost).toBeLessThan(groqCost); // Gemini Flash is cheaper per token
+    expect(geminiCost).toBeGreaterThan(groqCost); // Current Gemini published rates exceed Groq's
   });
 
   it('demonstrates Redis caching for duplicate dependency queries (second call hits cache)', async () => {

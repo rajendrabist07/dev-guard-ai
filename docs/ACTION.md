@@ -105,9 +105,9 @@ jobs:
 
 - **When `devguard-action` runs**:
   ```markdown
-  > 🧪 **Test Suite Status**: tests: executed (npm test passed in 3450ms)
+  >  **Test Suite Status**: tests: executed (npm test passed in 3450ms)
   ```
 - **When repository does not have `devguard-action`**:
   ```markdown
-  > ℹ️ **Test Suite Status**: tests: not executed — install devguard-action to enable.
+  > **Test Suite Status**: tests: not executed — install devguard-action to enable.
   ```

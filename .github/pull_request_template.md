@@ -1,4 +1,4 @@
-## 🛡️ DevGuard AI — Pull Request Submission
+## DevGuard AI — Pull Request Submission
 
 ### 1. Summary of Changes
 <!-- Describe the problem solved and the concrete technical approach. -->

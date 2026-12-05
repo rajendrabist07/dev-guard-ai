@@ -1,5 +1,7 @@
 # Phase B Report — Design System & Frontend Upgrade
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 **Date:** 2026-12-03  
 **Scope:** Phase B (Neutral Dark Design System, Brand SVGs, Build-Time Landing Scenarios, Eval Ledger, `/privacy`, Nav Role Gating, `/try` Workbench, `/api/docs` Workbench, OG Image, Responsive Viewports)
 

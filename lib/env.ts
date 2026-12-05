@@ -21,6 +21,11 @@ const envSchema = z.object({
   
   // Application Base URL (for webhooks & worker callbacks)
   APP_BASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_SITE_URL: z
+    .string()
+    .url()
+    .refine((value) => new URL(value).protocol === 'https:', 'must use HTTPS')
+    .optional(),
 
   // LLM Providers (Server-Only)
   GROQ_API_KEY: z.string().optional(),

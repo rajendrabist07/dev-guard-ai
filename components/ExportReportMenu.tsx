@@ -129,7 +129,7 @@ export default function ExportReportMenu({
                   {isCopied ? 'Copied to Clipboard!' : 'Copy as Markdown'}
                 </span>
               </div>
-              {isCopied && <span className="text-[11px] text-emerald-400 font-semibold">✓</span>}
+              {isCopied && <span className="text-[11px] text-emerald-400 font-semibold"></span>}
             </button>
           </div>
         </>

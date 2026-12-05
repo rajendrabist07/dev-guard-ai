@@ -1,5 +1,7 @@
 # Phase A Report — Backend Upgrade
 
+> Historical phase snapshot: this report records earlier implementation status and is superseded by `docs/FINAL_ACCEPTANCE.md` for current acceptance.
+
 **Date:** 2026-12-03  
 **Scope:** Phase A (Backend Hardening, Lifecycle Webhooks, Large-PR Fan-out, Reporting, Privacy, Watchdog, `.devguard.yml`, Model Currency)
 
@@ -39,7 +41,7 @@ grep -rnE "\.or\(|\.filter\(" app/ lib/ actions/ components/ middleware.ts
    - Added `postGitHubCheckRun` creating a Check Run per head SHA with up to 50 annotations and `conclusion: 'action_required'` on critical findings (`'neutral'` on partial/warnings, `'success'` otherwise).
    - Upgraded `postGitHubReviewComment` to maintain **ONE** summary PR comment via `PATCH` (`octokit.rest.issues.updateComment`), located via stored `summary_comment_id` in `pr_comments` or `<!-- devguard-review-marker -->`.
    - Summary comment lists exact analyzed/skipped file counts and paths, partial failure notices, and `"N findings suppressed by config"`.
-   - Inline findings are deduplicated by `computeFindingFingerprint` (`rule + file + normalized line content`) stored in `pr_inline_comments`; resolved findings are marked `✅ Resolved` via `pulls.updateReviewComment` on subsequent pushes.
+   - Inline findings are deduplicated by `computeFindingFingerprint` (`rule + file + normalized line content`) stored in `pr_inline_comments`; resolved findings are marked ` Resolved` via `pulls.updateReviewComment` on subsequent pushes.
 
 4. **Privacy & Secret Redaction (`lib/security/redaction.ts`):**
    - Created `redactSecrets`, `redactObjectSecrets`, and `sanitizeGitHubText` covering PEM keys, AWS keys, GitHub tokens/PATs, Groq keys, Google/Gemini keys, Stripe/OpenAI keys, Slack tokens, JWTs, connection strings, Bearer headers, and credential assignments.

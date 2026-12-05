@@ -228,7 +228,7 @@ export default function TryResultPage({ params }: { params: Promise<{ id: string
               </div>
 
               <ModelTransparencyPanel
-                providerUsed={run.provider_used || 'Groq Llama 3.3 70B'}
+                providerUsed={run.provider_used || 'Groq GPT-OSS 120B'}
                 agentTrace={run.agent_trace}
                 toolCallsCount={run.tool_calls_count}
               />

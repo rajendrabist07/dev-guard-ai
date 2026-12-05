@@ -12,13 +12,13 @@ import { logger } from '@/lib/observability/logger';
 import { redactSecrets } from '@/lib/security/redaction';
 
 export class GroqProvider implements LLMProvider {
-  readonly providerLabel: string = MODELS.GROQ_LLAMA_70B.providerLabel;
+  readonly providerLabel: string = MODELS.GROQ_GPT_OSS_120B.providerLabel;
   readonly modelId: string;
   private client: Groq;
 
   constructor(apiKey?: string, modelId?: string) {
     const key = apiKey || process.env.GROQ_API_KEY || '';
-    this.modelId = modelId || MODELS.GROQ_LLAMA_70B.id;
+    this.modelId = modelId || MODELS.GROQ_GPT_OSS_120B.id;
     this.client = new Groq({ apiKey: key, timeout: 10000 });
   }
 

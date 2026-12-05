@@ -133,6 +133,7 @@ export class GeminiProvider implements LLMProvider {
             acc[k] = {
               type: schemaType,
               description: v.description,
+              ...(v.type === 'array' ? { items: { type: SchemaType.STRING } } : {}),
             } as Schema;
             return acc;
           }, {} as { [k: string]: Schema }),

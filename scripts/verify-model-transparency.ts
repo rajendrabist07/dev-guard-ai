@@ -42,14 +42,14 @@ async function testTransparency() {
     throw new Error('FAIL: Missing providerUsed attribution in result');
   }
 
-  console.log('✅ TEST 1 PASSED: Real empirical trace and transparent model metadata verified.');
+  console.log(' TEST 1 PASSED: Real empirical trace and transparent model metadata verified.');
 
   console.log('\n==========================================================');
-  console.log('✅ ALL SPRINT U3 MODEL TRANSPARENCY TESTS PASSED!');
+  console.log(' ALL SPRINT U3 MODEL TRANSPARENCY TESTS PASSED!');
   console.log('==========================================================');
 }
 
 testTransparency().catch((err) => {
-  console.error('\n❌ TRANSPARENCY TEST FAILED:', err);
+  console.error('\n TRANSPARENCY TEST FAILED:', err);
   process.exit(1);
 });

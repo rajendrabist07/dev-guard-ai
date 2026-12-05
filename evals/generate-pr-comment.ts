@@ -46,20 +46,20 @@ function generateMarkdownComment() {
 
   const allPassed = isPrecisionPassed && isRecallPassed && isSeverityPassed && isWastedPassed && isDocsPassed;
 
-  const md = `## 🛡️ DevGuard AI — Automated CI Evaluation Benchmark
+  const md = `## DevGuard AI — Automated CI Evaluation Benchmark
 
-${allPassed ? '### ✅ CI Evaluation Gate: PASSED' : '### ❌ CI Evaluation Gate: FAILED'}
+${allPassed ? '### CI Evaluation Gate: PASSED' : '### CI Evaluation Gate: FAILED'}
 
 The agent orchestrator tool-routing and severity-scoring algorithms were evaluated against the 20-case golden benchmark suite.
 
 | Benchmark Metric | Current PR Score | Baseline Threshold | Status |
 | :--- | :--- | :--- | :--- |
-| **Tool Selection Precision** | **${evalData.tool_selection_precision}%** | ≥ ${baselineData.min_tool_precision}% | ${isPrecisionPassed ? '✅ PASS' : '❌ REGRESSION'} |
-| **Tool Selection Recall** | **${evalData.tool_selection_recall}%** | ≥ ${baselineData.min_tool_recall}% | ${isRecallPassed ? '✅ PASS' : '❌ REGRESSION'} |
-| **Tool Selection F1** | **${evalData.tool_selection_f1}%** | ≥ 98% | ${evalData.tool_selection_f1 >= 98 ? '✅ PASS' : '❌ REGRESSION'} |
-| **Severity Accuracy** | **${evalData.severity_accuracy}%** | ≥ ${baselineData.min_severity_accuracy}% | ${isSeverityPassed ? '✅ PASS' : '❌ REGRESSION'} |
-| **Wasted Tool Call Rate** | **${evalData.wasted_tool_call_rate}%** | ≤ ${baselineData.max_wasted_tool_rate}% | ${isWastedPassed ? '✅ PASS' : '❌ REGRESSION'} |
-| **Docs-Only Efficiency Gate** | **${evalData.docs_efficiency_pass ? 'Zero Wasted Calls' : 'Violated'}** | Zero Wasted Calls | ${isDocsPassed ? '✅ PASS' : '❌ REGRESSION'} |
+| **Tool Selection Precision** | **${evalData.tool_selection_precision}%** | ≥ ${baselineData.min_tool_precision}% | ${isPrecisionPassed ? 'PASS' : 'REGRESSION'} |
+| **Tool Selection Recall** | **${evalData.tool_selection_recall}%** | ≥ ${baselineData.min_tool_recall}% | ${isRecallPassed ? 'PASS' : 'REGRESSION'} |
+| **Tool Selection F1** | **${evalData.tool_selection_f1}%** | ≥ 98% | ${evalData.tool_selection_f1 >= 98 ? 'PASS' : 'REGRESSION'} |
+| **Severity Accuracy** | **${evalData.severity_accuracy}%** | ≥ ${baselineData.min_severity_accuracy}% | ${isSeverityPassed ? 'PASS' : 'REGRESSION'} |
+| **Wasted Tool Call Rate** | **${evalData.wasted_tool_call_rate}%** | ≤ ${baselineData.max_wasted_tool_rate}% | ${isWastedPassed ? 'PASS' : 'REGRESSION'} |
+| **Docs-Only Efficiency Gate** | **${evalData.docs_efficiency_pass ? 'Zero Wasted Calls' : 'Violated'}** | Zero Wasted Calls | ${isDocsPassed ? 'PASS' : 'REGRESSION'} |
 
 - **Total Test Cases Evaluated**: ${evalData.total_cases}
 - **Evaluation Suite Latency**: ${(evalData.total_duration_ms / 1000).toFixed(2)}s

@@ -22,7 +22,7 @@ describe('Sprint X4 — Adaptive Model Routing for Cost Efficiency', () => {
     expect(result.complexityRouting?.complexity).toBe('trivial');
   });
 
-  it('routes a database schema & SQL diff to the full Groq Llama 3.3 70B orchestrator', async () => {
+  it('routes a database schema & SQL diff to the full Groq GPT-OSS 120B orchestrator', async () => {
     const sqlDiff = `--- a/migrations/002_auth_users.sql
 +++ b/migrations/002_auth_users.sql
 @@ -1,5 +1,8 @@

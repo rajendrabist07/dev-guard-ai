@@ -36,4 +36,9 @@ describe('P0 Security — Output Escaping and XSS Prevention (lib/security/sanit
     expect(sanitized).not.toContain('script');
     expect(sanitized).not.toContain('iframe');
   });
+
+  it('removes pictographic characters from rendered text', () => {
+    const symbol = String.fromCodePoint(0x1f6e1);
+    expect(sanitizePlainText(`Finding ${symbol} requires review`)).toBe('Finding  requires review');
+  });
 });
