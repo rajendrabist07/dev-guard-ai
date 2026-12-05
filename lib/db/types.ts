@@ -225,7 +225,7 @@ export interface AnalyticsData {
 }
 
 export interface DashboardSyncStatus {
-  state: 'synced' | 'missing_app_credentials' | 'github_api_error' | 'no_installation_found';
+  state: 'synced' | 'missing_app_credentials' | 'github_api_error' | 'database_error' | 'no_installation_found';
   installationCount: number;
   repoCount: number;
   lastSyncedAt: string;

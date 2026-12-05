@@ -7,15 +7,21 @@ create table if not exists installations (
   id uuid primary key default gen_random_uuid(),
   github_installation_id text unique not null,
   account_login text not null,
-  created_at timestamptz not null default now()
+  status text not null default 'active' check (status in ('active', 'suspended', 'deleted')),
+  suspended_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists repos (
   id uuid primary key default gen_random_uuid(),
   installation_id uuid not null references installations(id) on delete cascade,
   full_name text not null,
+  github_repo_id bigint,
+  default_branch text default 'main',
   is_active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists review_runs (
@@ -91,6 +97,7 @@ create table if not exists system_logs (
 
 create index if not exists idx_repos_installation_id on repos(installation_id);
 create index if not exists idx_repos_full_name on repos(full_name);
+create unique index if not exists idx_repos_unique_installation_full_name on repos(installation_id, full_name);
 create index if not exists idx_review_runs_repo_id on review_runs(repo_id);
 create index if not exists idx_review_runs_repo_created on review_runs(repo_id, created_at desc);
 create index if not exists idx_review_runs_status on review_runs(status);

@@ -17,8 +17,14 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await syncGitHubInstallationsForUser(auth.user.githubLogin);
+    if (result.syncStatus.state === 'database_error') {
+      return NextResponse.json(
+        { error: result.syncStatus.hint, ...result },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({
-      status: 'ok',
+      status: result.syncStatus.state === 'synced' ? 'ok' : 'degraded',
       ...result,
     });
   } catch (err: unknown) {

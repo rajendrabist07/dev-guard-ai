@@ -21,6 +21,11 @@ vi.mock('@/lib/queue/qstash', () => ({
   verifyQStashSignature: vi.fn().mockResolvedValue(true),
 }));
 
+vi.mock('@/lib/github/sync', () => ({
+  syncInstallationReposById: vi.fn().mockResolvedValue({ repoIds: [], count: 0 }),
+  syncGitHubInstallationsForUser: vi.fn(),
+}));
+
 const WEBHOOK_SECRET = 'test-lifecycle-webhook-secret';
 
 function signBody(body: string): string {

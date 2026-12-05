@@ -170,6 +170,31 @@ describe('Integration — Webhook Pipeline, Concurrency & Queue Worker', () => {
       expect(json.message).toContain('Duplicate event ignored');
       expect(qstash.enqueueReviewJob).not.toHaveBeenCalled();
     });
+
+    it('releases the delivery reservation when persistence fails so GitHub retries are not discarded', async () => {
+      vi.mocked(githubClient.verifyGitHubWebhook).mockResolvedValue(true);
+      vi.mocked(supabaseDb.recordWebhookDelivery).mockResolvedValue(true);
+      vi.mocked(supabaseDb.ensureRepoForInstallation).mockRejectedValue(
+        new Error('Supabase could not persist GitHub repository.')
+      );
+      vi.mocked(supabaseDb.releaseWebhookDelivery).mockResolvedValue();
+
+      const req = new NextRequest('http://localhost:3000/api/webhooks/github', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-hub-signature-256': 'sha256=validsig',
+          'x-github-delivery': 'delivery-db-failure',
+          'x-github-event': 'pull_request',
+        },
+        body: payloadString,
+      });
+
+      const res = await githubWebhookPOST(req);
+      expect(res.status).toBe(500);
+      expect(supabaseDb.releaseWebhookDelivery).toHaveBeenCalledWith('delivery-db-failure');
+      expect(qstash.enqueueReviewJob).not.toHaveBeenCalled();
+    });
   });
 
   describe('Queue Review Worker Endpoint (/api/jobs/review-worker)', () => {

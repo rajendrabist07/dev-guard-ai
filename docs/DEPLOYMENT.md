@@ -73,11 +73,17 @@ Configure these variables in Vercel Project Settings:
 | `GROQ_API_KEY` | Yes | Production (Server Only) | Primary LLM orchestrator API key (GPT-OSS 120B) |
 | `GEMINI_API_KEY` | Yes | Production (Server Only) | Fallback LLM orchestrator API key (Gemini 3.8 Flash) |
 
+The Supabase service key must be the project server-side service-role/secret key with write access; an anon/publishable key is not sufficient for GitHub sync or webhook persistence. The app intentionally fails sync with a database diagnostic instead of returning synthetic repository IDs when writes fail.
+
 ---
 
 ## 4. Post-Deployment Verification (Smoke Testing)
 
 Immediately following a deployment, run the automated smoke test script:
+
+Before testing onboarding, apply all sequential SQL migrations in `db/migrations/`, including `0004_harden_github_repo_sync.sql`. That migration creates the unique `(installation_id, full_name)` index needed for safe concurrent repository upserts. It stops with a diagnostic if duplicate rows already exist; reconcile duplicates while preserving linked review history, then rerun it.
+
+Verify `/api/github/sync` returns `status: "ok"`, `syncStatus.state: "synced"`, and a nonzero repository count, then verify `/api/dashboard` lists those repositories. A failed persistence operation returns HTTP 503 from the manual sync endpoint and a `database_error` diagnostic from the dashboard. Do not treat GitHub API enumeration alone as a completed sync.
 
 ```bash
 # Smoke test against production target

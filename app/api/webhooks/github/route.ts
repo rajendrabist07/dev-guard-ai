@@ -11,6 +11,7 @@ import {
   findRepoByFullName,
   getInstallationByGithubId,
   recordWebhookDelivery,
+  releaseWebhookDelivery,
   renameOrTransferRepo,
   updateInstallationStatus,
   upsertInstallation,
@@ -81,6 +82,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing x-github-delivery header' }, { status: 400 });
     }
 
+    const payload = JSON.parse(rawBody) as Record<string, unknown>;
+    const action = typeof payload.action === 'string' ? payload.action : '';
+
     // 4. Delivery ID Replay Prevention (idempotent across all event types)
     const isNewDelivery = await recordWebhookDelivery(deliveryId, eventType);
     if (!isNewDelivery) {
@@ -96,37 +100,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const payload = JSON.parse(rawBody) as Record<string, unknown>;
-    const action = typeof payload.action === 'string' ? payload.action : '';
+    try {
+      // 5. Lifecycle Event Dispatch. Release the delivery reservation on a
+      // failed handler so GitHub's retry can execute instead of being discarded.
+      if (eventType === 'installation') {
+        return await handleInstallationEvent(payload, action, correlationId);
+      }
 
-    // 5. Lifecycle Event Dispatch
-    if (eventType === 'installation') {
-      return await handleInstallationEvent(payload, action, correlationId);
+      if (eventType === 'installation_repositories') {
+        return await handleInstallationRepositoriesEvent(payload, action, correlationId);
+      }
+
+      if (eventType === 'repository') {
+        return await handleRepositoryEvent(payload, action, correlationId);
+      }
+
+      if (eventType === 'github_app_authorization') {
+        return await handleAuthorizationEvent(payload, action, correlationId);
+      }
+
+      if (eventType !== 'pull_request') {
+        logger.info('Ignored unsupported GitHub webhook event type', {
+          module: 'webhook-handler',
+          action: 'unsupported-event',
+          eventType,
+          correlationId,
+        });
+        return NextResponse.json({ message: `Event ${eventType} ignored` }, { status: 202 });
+      }
+
+      return await handlePullRequestEvent(payload, action, correlationId);
+    } catch (handlerError) {
+      await releaseWebhookDelivery(deliveryId);
+      throw handlerError;
     }
-
-    if (eventType === 'installation_repositories') {
-      return await handleInstallationRepositoriesEvent(payload, action, correlationId);
-    }
-
-    if (eventType === 'repository') {
-      return await handleRepositoryEvent(payload, action, correlationId);
-    }
-
-    if (eventType === 'github_app_authorization') {
-      return await handleAuthorizationEvent(payload, action, correlationId);
-    }
-
-    if (eventType !== 'pull_request') {
-      logger.info('Ignored unsupported GitHub webhook event type', {
-        module: 'webhook-handler',
-        action: 'unsupported-event',
-        eventType,
-        correlationId,
-      });
-      return NextResponse.json({ message: `Event ${eventType} ignored` }, { status: 202 });
-    }
-
-    return await handlePullRequestEvent(payload, action, correlationId);
   } catch (err: unknown) {
     logger.error('Unhandled exception in GitHub webhook handler', err, {
       module: 'webhook-handler',
@@ -170,7 +177,7 @@ async function handleInstallationEvent(
       }
     } else {
       // When "All repositories" is selected or repositories list is omitted, fetch via App API
-      await syncInstallationReposById(installationId, accountLogin).catch(() => {});
+      await syncInstallationReposById(installationId, accountLogin);
     }
     return NextResponse.json({ status: 'ok', event: 'installation.created', installationId }, { status: 200 });
   }

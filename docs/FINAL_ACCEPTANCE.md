@@ -3,6 +3,8 @@
 **Reviewed:** 2026-12-05
 **Verdict:** **NOT READY FOR PRODUCTION ACCEPTANCE**
 
+The GitHub onboarding UUID/persistence remediation and its current deployment gates are tracked in [PRODUCTION_ONBOARDING_STATUS.md](./PRODUCTION_ONBOARDING_STATUS.md). That report supersedes earlier assumptions about repository sync and explicitly records that production Steps 2–4 have not been verified.
+
 The repository has meaningful automated coverage, but a passing local build does not prove production readiness. This status replaces the stale 2026-11-25 acceptance report, which claimed a clean acceptance despite live provider and database failures observed during this review.
 
 ## Verified in this workspace

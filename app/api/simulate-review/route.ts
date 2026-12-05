@@ -1,7 +1,8 @@
+import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { runAgentOrchestrator } from '@/lib/agent/orchestrator';
-import { DisplayReviewRun, Finding } from '@/lib/db/types';
-import { saveSimulationRun } from '@/lib/db/supabase';
+import { Finding } from '@/lib/db/types';
+import { createTryRun } from '@/lib/db/supabase';
 import { checkRateLimit } from '@/lib/security/ratelimit';
 import { TryApiSchema } from '@/lib/validation/schemas';
 import { logger } from '@/lib/observability/logger';
@@ -89,11 +90,9 @@ export async function POST(req: NextRequest) {
         ? files
         : ['app/api/checkout/route.ts', 'package.json'];
 
-    const reviewRunId = `sim-run-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const prNumber = Math.floor(Math.random() * 90) + 10;
+    const reviewRunId = randomUUID();
     const title = prTitle || 'feat: payment checkout endpoint refactor & dependency update';
     const author = prAuthor || 'dev-guard-user';
-    const commitSha = Math.random().toString(36).substring(2, 10);
 
     // Run the real Agentic Orchestrator loop
     const result = await runAgentOrchestrator(sampleDiff, targetFiles, reviewRunId);
@@ -104,29 +103,24 @@ export async function POST(req: NextRequest) {
       created_at: new Date().toISOString(),
     }));
 
-    const completedRun: DisplayReviewRun = {
+    const tryRun = await createTryRun({
       id: reviewRunId,
-      repo_id: 'in-memory-simulation',
-      pr_number: prNumber,
+      input_type: diff || codeSnippet ? 'pasted' : 'sample',
+      input_snippet: sampleDiff,
       pr_title: title,
       pr_author: author,
-      commit_sha: commitSha,
-      status: 'completed',
-      tool_calls_count: result.toolCallsCount,
+      findings: savedFindings,
       agent_trace: result.trace,
-      error_message: null,
-      is_simulation: true,
-      started_at: new Date().toISOString(),
-      completed_at: new Date().toISOString(),
-      created_at: new Date().toISOString(),
-    };
-
-    // Save to Persistent Store (Redis / Supabase) with in-memory fallback
-    await saveSimulationRun(completedRun, savedFindings);
+      tool_calls_count: result.toolCallsCount,
+      summary: result.summary,
+      provider_used: result.providerUsed,
+      status: 'completed',
+    });
 
     return NextResponse.json({
       success: true,
-      reviewRunId,
+      tryRunId: tryRun.id,
+      shareUrl: `/try/result/${tryRun.id}`,
       status: 'completed',
       toolCallsCount: result.toolCallsCount,
       trace: result.trace,

@@ -437,7 +437,9 @@ export default function DashboardPage() {
               {syncStatus && (
                 <div
                   className={`max-w-xl mx-auto rounded-xl border px-4 py-3 text-left text-xs space-y-1 ${
-                    syncStatus.state === 'missing_app_credentials' || syncStatus.state === 'github_api_error'
+                    syncStatus.state === 'missing_app_credentials' ||
+                    syncStatus.state === 'github_api_error' ||
+                    syncStatus.state === 'database_error'
                       ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
                       : 'border-white/[0.08] bg-[#18181c] text-zinc-300'
                   }`}

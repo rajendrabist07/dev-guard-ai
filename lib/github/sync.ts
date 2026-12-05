@@ -1,7 +1,12 @@
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
 import { getOctokitClient, normalizeGitHubPrivateKey } from './client';
-import { upsertInstallation, upsertRepoForInstallation } from '@/lib/db/supabase';
+import {
+  DatabasePersistenceError,
+  getSupabaseAdmin,
+  upsertInstallation,
+  upsertRepoForInstallation,
+} from '@/lib/db/supabase';
 import { DashboardSyncStatus } from '@/lib/db/types';
 import { logger } from '@/lib/observability/logger';
 
@@ -81,6 +86,24 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
     };
   }
 
+  // A process-local cache cannot make repository sync durable. Keep that
+  // fallback available to unit tests, but never report it as a production sync.
+  if (!getSupabaseAdmin() && process.env.NODE_ENV !== 'test') {
+    return {
+      syncedInstallations: 0,
+      syncedRepos: 0,
+      repoIds: [],
+      syncStatus: {
+        state: 'database_error',
+        installationCount: 0,
+        repoCount: 0,
+        lastSyncedAt: nowIso,
+        hint: 'Repository sync requires a configured Supabase service-role key. No repositories were persisted.',
+      },
+    };
+  }
+
+  let matchedInstallations = 0;
   try {
     const auth = createAppAuth({
       appId: creds.appId,
@@ -105,6 +128,7 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
         const acctLogin = inst.account && 'login' in inst.account ? inst.account.login : undefined;
         if (!acctLogin || acctLogin.toLowerCase() !== targetLogin) continue;
 
+        matchedInstallations += 1;
         await upsertInstallation({
           githubInstallationId: String(inst.id),
           accountLogin: acctLogin,
@@ -158,17 +182,22 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
       module: 'github-sync',
       githubLogin,
       error: err instanceof Error ? err.message : String(err),
+      databaseCode: err instanceof DatabasePersistenceError ? err.databaseCode : undefined,
+      databaseOperation: err instanceof DatabasePersistenceError ? err.operation : undefined,
     });
+    const isDatabaseError = err instanceof DatabasePersistenceError;
     return {
       syncedInstallations: 0,
       syncedRepos: 0,
       repoIds: [],
       syncStatus: {
-        state: 'github_api_error',
-        installationCount: 0,
+        state: isDatabaseError ? 'database_error' : 'github_api_error',
+        installationCount: isDatabaseError ? matchedInstallations : 0,
         repoCount: 0,
         lastSyncedAt: nowIso,
-        hint: 'Could not reach GitHub App API. Verify GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY formatting on the server.',
+        hint: isDatabaseError
+          ? 'GitHub access was confirmed, but Supabase did not persist the installation or repositories. Check the service-role key, schema migrations, and database grants.'
+          : 'Could not reach GitHub App API. Verify GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY formatting on the server.',
       },
     };
   }

@@ -28,7 +28,7 @@ describe('Dashboard GitHub App Installation Synchronization', () => {
     const syncSpy = vi.spyOn(syncModule, 'syncGitHubInstallationsForUser').mockResolvedValue({
       syncedInstallations: 1,
       syncedRepos: 2,
-      repoIds: ['repo-1', 'repo-2'],
+      repoIds: ['10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002'],
       syncStatus: {
         state: 'synced',
         lastSyncedAt: new Date().toISOString(),
@@ -41,15 +41,15 @@ describe('Dashboard GitHub App Installation Synchronization', () => {
     const getDashboardSpy = vi.spyOn(supabaseModule, 'getDashboardData').mockResolvedValue({
       repos: [
         {
-          id: 'repo-1',
-          installation_id: 'inst-1',
+          id: '10000000-0000-4000-8000-000000000001',
+          installation_id: '20000000-0000-4000-8000-000000000001',
           full_name: 'rajendrabist07/dev-guard-ai',
           is_active: true,
           created_at: new Date().toISOString(),
         },
         {
-          id: 'repo-2',
-          installation_id: 'inst-1',
+          id: '10000000-0000-4000-8000-000000000002',
+          installation_id: '20000000-0000-4000-8000-000000000001',
           full_name: 'rajendrabist07/other-app',
           is_active: true,
           created_at: new Date().toISOString(),
@@ -91,7 +91,10 @@ describe('Dashboard GitHub App Installation Synchronization', () => {
 
     expect(res.status).toBe(200);
     expect(syncSpy).toHaveBeenCalledWith('rajendrabist07');
-    expect(getDashboardSpy).toHaveBeenCalledWith(['repo-1', 'repo-2']);
+    expect(getDashboardSpy).toHaveBeenCalledWith([
+      '10000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000002',
+    ]);
     expect(json.stats.connectedRepos).toBe(2);
     expect(json.repos).toHaveLength(2);
     expect(json.syncStatus?.state).toBe('synced');
@@ -132,5 +135,71 @@ describe('Dashboard GitHub App Installation Synchronization', () => {
     expect(okRes.status).toBe(200);
     expect(okJson.syncedRepos).toBe(1);
     expect(okJson.syncStatus.state).toBe('synced');
+  });
+
+  it('never passes synthetic repository IDs to UUID database filters', async () => {
+    vi.spyOn(authModule, 'requireUser').mockResolvedValue({ id: 'u-1', githubLogin: 'rajendrabist07' });
+    vi.spyOn(authModule, 'authenticateRequest').mockResolvedValue({
+      isAuthenticated: true,
+      type: 'session',
+      user: { id: 'u-1', githubLogin: 'rajendrabist07' },
+      accessibleRepoIds: [],
+      accessibleInstallationIds: [],
+    });
+    vi.spyOn(syncModule, 'syncGitHubInstallationsForUser').mockResolvedValue({
+      syncedInstallations: 1,
+      syncedRepos: 1,
+      repoIds: ['repo-rajendrabist07-project'],
+      syncStatus: {
+        state: 'synced',
+        lastSyncedAt: new Date().toISOString(),
+        installationCount: 1,
+        repoCount: 1,
+      },
+    });
+    const dashboardSpy = vi.spyOn(supabaseModule, 'getDashboardData').mockResolvedValue({
+      repos: [],
+      reviewRuns: [],
+      findingsCountByRunId: {},
+      stats: {} as any,
+      analytics: {} as any,
+      installUrl: null,
+      config: { hasSupabase: true, hasGitHubAppInstallUrl: true },
+    });
+
+    const res = await dashboardGET(new NextRequest('http://localhost:3000/api/dashboard'));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(dashboardSpy).toHaveBeenCalledWith([]);
+    expect(json.syncStatus.state).toBe('database_error');
+  });
+
+  it('returns a service-unavailable response when Supabase could not persist the sync', async () => {
+    vi.spyOn(authModule, 'requireUser').mockResolvedValue({ id: 'u-1', githubLogin: 'rajendrabist07' });
+    vi.spyOn(authModule, 'authenticateRequest').mockResolvedValue({
+      isAuthenticated: true,
+      type: 'session',
+      user: { id: 'u-1', githubLogin: 'rajendrabist07' },
+      accessibleRepoIds: [],
+      accessibleInstallationIds: [],
+    });
+    vi.spyOn(syncModule, 'syncGitHubInstallationsForUser').mockResolvedValue({
+      syncedInstallations: 0,
+      syncedRepos: 0,
+      repoIds: [],
+      syncStatus: {
+        state: 'database_error',
+        lastSyncedAt: new Date().toISOString(),
+        installationCount: 0,
+        repoCount: 0,
+        hint: 'Supabase persistence failed.',
+      },
+    });
+
+    const res = await githubSyncPOST(new NextRequest('http://localhost:3000/api/github/sync', { method: 'POST' }));
+    const json = await res.json();
+    expect(res.status).toBe(503);
+    expect(json.error).toContain('Supabase persistence failed');
   });
 });

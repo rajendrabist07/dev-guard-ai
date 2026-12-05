@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { X, Play, Loader2, Cpu, CheckCircle2, AlertCircle } from 'lucide-react';
-import { AgentTraceStep, DisplayReviewRun, Finding } from '@/lib/db/types';
+import { AgentTraceStep, Finding } from '@/lib/db/types';
 
 interface SimulateReviewModalProps {
   onClose: () => void;
-  onSimulationComplete: (reviewRunId: string, findings?: Finding[], run?: DisplayReviewRun) => void;
+  onSimulationComplete: (tryRunId: string, findings?: Finding[]) => void;
   autoRun?: boolean;
 }
 
@@ -47,7 +47,7 @@ const PRESET_DIFFS = [
 
 interface SimulationResult {
   success?: boolean;
-  reviewRunId?: string;
+  tryRunId?: string;
   providerUsed?: string;
   toolCallsCount?: number;
   trace?: AgentTraceStep[];
@@ -125,25 +125,8 @@ export default function SimulateReviewModal({
 
       setSimulationResult(data);
 
-      if (data.success && data.reviewRunId) {
-        const completedRun: DisplayReviewRun = {
-          id: data.reviewRunId,
-          repo_id: 'sim-repo',
-          pr_number: Math.floor(Math.random() * 90) + 10,
-          pr_title: customTitle,
-          pr_author: customAuthor,
-          commit_sha: Math.random().toString(36).substring(2, 10),
-          status: 'completed',
-          tool_calls_count: data.toolCallsCount || 3,
-          agent_trace: data.trace || [],
-          error_message: null,
-          is_simulation: true,
-          started_at: new Date().toISOString(),
-          completed_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-        };
-
-        onSimulationComplete(data.reviewRunId, data.findings, completedRun);
+      if (data.success && data.tryRunId) {
+        onSimulationComplete(data.tryRunId, data.findings);
       }
     } catch (err: unknown) {
       clearTimeout(timeoutId);

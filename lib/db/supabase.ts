@@ -56,6 +56,30 @@ export function getSupabaseAdmin() {
   return customAdminClient || supabaseAdmin;
 }
 
+export class DatabasePersistenceError extends Error {
+  readonly operation: string;
+  readonly databaseCode?: string;
+
+  constructor(operation: string, cause: { code?: string; message?: string } | null | undefined) {
+    super(`Supabase could not persist ${operation}.`);
+    this.name = 'DatabasePersistenceError';
+    this.operation = operation;
+    this.databaseCode = cause?.code;
+  }
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isMissingSchemaColumn(error: { code?: string; message?: string }): boolean {
+  return error.code === '42703' || error.code === 'PGRST204' || /column .* does not exist|could not find .* column/i.test(error.message || '');
+}
+
+function assertDatabaseUuid(value: string, operation: string): void {
+  if (!UUID_PATTERN.test(value)) {
+    throw new DatabasePersistenceError(operation, { code: 'INVALID_UUID', message: 'Database returned a non-UUID primary key.' });
+  }
+}
+
 /**
  * Pings Supabase PostgreSQL to determine live connection health.
  */
@@ -662,21 +686,20 @@ const inMemoryDeliveries = new Set<string>();
 export async function recordWebhookDelivery(deliveryId: string, eventType: string): Promise<boolean> {
   const db = getSupabaseAdmin();
   if (db) {
-    try {
-      const { error } = await db.from('webhook_deliveries').insert({
-        delivery_id: deliveryId,
-        event_type: eventType,
-      });
-      if (error) {
-        if (error.code === '23505' || error.message.includes('unique') || error.message.includes('duplicate')) {
-          return false;
-        }
-      } else {
-        return true;
+    const { error } = await db.from('webhook_deliveries').insert({
+      delivery_id: deliveryId,
+      event_type: eventType,
+    });
+    if (error) {
+      if (error.code === '23505' || error.message?.includes('unique') || error.message?.includes('duplicate')) {
+        return false;
       }
-    } catch {
-      // Fall through to memory fallback
+      throw new DatabasePersistenceError('GitHub webhook delivery', error);
     }
+    return true;
+  }
+  if (process.env.NODE_ENV !== 'test') {
+    throw new DatabasePersistenceError('GitHub webhook delivery', { code: 'DATABASE_NOT_CONFIGURED' });
   }
   if (inMemoryDeliveries.has(deliveryId)) {
     return false;
@@ -689,10 +712,19 @@ export async function recordWebhookDelivery(deliveryId: string, eventType: strin
   return true;
 }
 
+export async function releaseWebhookDelivery(deliveryId: string): Promise<void> {
+  inMemoryDeliveries.delete(deliveryId);
+  const db = getSupabaseAdmin();
+  if (!db) return;
+  const { error } = await db.from('webhook_deliveries').delete().eq('delivery_id', deliveryId);
+  if (error) throw new DatabasePersistenceError('failed GitHub webhook delivery release', error);
+}
+
 export async function createReviewRunOnConflictDoNothing(
   data: NewReviewRun
 ): Promise<{ created: boolean; reviewRun: DisplayReviewRun }> {
   const db = getSupabaseAdmin();
+  if (db) assertDatabaseUuid(data.repo_id, 'review run repository reference');
   const insertData = {
     repo_id: data.repo_id,
     pr_number: data.pr_number,
@@ -713,25 +745,39 @@ export async function createReviewRunOnConflictDoNothing(
   };
 
   if (db) {
-    try {
-      const { data: created, error } = await db
-        .from('review_runs')
-        .insert(insertData)
-        .select()
-        .maybeSingle();
+    const { data: created, error } = await db
+      .from('review_runs')
+      .insert(insertData)
+      .select()
+      .maybeSingle();
 
-      if (!error && created) {
-        return { created: true, reviewRun: created as DisplayReviewRun };
-      }
-
-      // If duplicate conflict, retrieve the existing run
-      const existing = await findExistingReviewRun(data.repo_id, data.pr_number, data.commit_sha);
-      if (existing) {
-        return { created: false, reviewRun: existing };
-      }
-    } catch {
-      // Fall through to in-memory fallback
+    if (!error && created) {
+      assertDatabaseUuid(created.id, 'review run');
+      assertDatabaseUuid(created.repo_id, 'review run repository reference');
+      return { created: true, reviewRun: created as DisplayReviewRun };
     }
+
+    if (error?.code === '23505') {
+      const { data: existing, error: lookupError } = await db
+        .from('review_runs')
+        .select('*')
+        .eq('repo_id', data.repo_id)
+        .eq('pr_number', data.pr_number)
+        .eq('commit_sha', data.commit_sha)
+        .maybeSingle();
+      if (lookupError) throw new DatabasePersistenceError('review run idempotency lookup', lookupError);
+      if (existing) {
+        assertDatabaseUuid(existing.id, 'existing review run');
+        assertDatabaseUuid(existing.repo_id, 'existing review run repository reference');
+        return { created: false, reviewRun: existing as DisplayReviewRun };
+      }
+    }
+
+    throw new DatabasePersistenceError('review run', error);
+  }
+
+  if (process.env.NODE_ENV !== 'test') {
+    throw new DatabasePersistenceError('review run', { code: 'DATABASE_NOT_CONFIGURED' });
   }
 
   const existing = await findExistingReviewRun(data.repo_id, data.pr_number, data.commit_sha);
@@ -740,7 +786,7 @@ export async function createReviewRunOnConflictDoNothing(
   }
 
   const memoryRun: DisplayReviewRun = {
-    id: `mem-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    id: crypto.randomUUID(),
     repo_id: data.repo_id,
     pr_number: data.pr_number,
     pr_title: data.pr_title ?? null,
@@ -825,17 +871,15 @@ export async function transitionReviewRunState(
   // 1. Fetch current run
   let currentRun: DisplayReviewRun | null = null;
   if (db) {
-    try {
-      const { data, error } = await db.from('review_runs').select('*').eq('id', id).maybeSingle();
-      if (!error && data) {
-        currentRun = data as DisplayReviewRun;
-      }
-    } catch {
-      // Fall through to in-memory check
-    }
+    assertDatabaseUuid(id, 'review run state lookup');
+    const { data, error } = await db.from('review_runs').select('*').eq('id', id).maybeSingle();
+    if (error) throw new DatabasePersistenceError('review run state lookup', error);
+    if (data) currentRun = data as DisplayReviewRun;
+  } else if (process.env.NODE_ENV !== 'test') {
+    throw new DatabasePersistenceError('review run state transition', { code: 'DATABASE_NOT_CONFIGURED' });
   }
 
-  if (!currentRun && inMemorySimulations.has(id)) {
+  if (!db && !currentRun && inMemorySimulations.has(id)) {
     currentRun = inMemorySimulations.get(id)!.run;
   }
 
@@ -888,20 +932,14 @@ export async function transitionReviewRunState(
   if (details?.suppressedCount !== undefined) updates.suppressed_count = details.suppressedCount;
 
   if (db) {
-    try {
-      const { data: updated, error } = await db
-        .from('review_runs')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (!error && updated) {
-        return { success: true, run: updated as DisplayReviewRun };
-      }
-    } catch {
-      // Fall through to in-memory fallback
-    }
+    const { data: updated, error } = await db
+      .from('review_runs')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error || !updated) throw new DatabasePersistenceError('review run state update', error);
+    return { success: true, run: updated as DisplayReviewRun };
   }
 
   // In-memory fallback update
@@ -1016,6 +1054,7 @@ export async function saveFindings(findings: NewFinding[]): Promise<Finding[]> {
   }));
 
   if (db) {
+    insertData.forEach((finding) => assertDatabaseUuid(finding.review_run_id, 'finding review run reference'));
     const { data, error } = await db.from('findings').insert(insertData).select();
     if (error) throw new Error(`Failed to save findings: ${error.message}`);
     return (data ?? []) as Finding[];
@@ -1048,7 +1087,7 @@ export async function createTryRun(input: {
   provider_used?: string | null;
   status?: string;
 }): Promise<TryRun> {
-  const tryId = input.id || `try-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+  const tryId = input.id || crypto.randomUUID();
   const now = new Date().toISOString();
 
   const record: TryRun = {
@@ -1067,65 +1106,68 @@ export async function createTryRun(input: {
     created_at: now,
   };
 
-  // 1. Cache in memory for instant retrieval
-  inMemoryTryRuns.set(tryId, record);
-
-  // 2. Persist to Redis (24h TTL) for multi-instance serverless retrieval
-  try {
-    await setCachedValue(`try_run:${tryId}`, record, 86400);
-  } catch (err) {
-    console.warn('Redis try_runs persistence fallback:', err);
-  }
-
   const db = getSupabaseAdmin();
   if (db) {
-    try {
-      const { data, error } = await db
-        .from('try_runs')
-        .insert({
-          id: tryId.includes('-') && tryId.length >= 32 ? tryId : undefined,
-          session_id: record.session_id,
-          input_type: record.input_type,
-          input_snippet: record.input_snippet,
-          pr_title: record.pr_title,
-          pr_author: record.pr_author,
-          findings: record.findings,
-          agent_trace: record.agent_trace,
-          tool_calls_count: record.tool_calls_count,
-          summary: record.summary,
-          provider_used: record.provider_used,
-          status: record.status,
-        })
-        .select()
-        .maybeSingle();
-
-      if (error) {
-        console.warn('Supabase try_runs insert warning:', error.message);
-      } else if (data) {
-        const saved: TryRun = {
-          id: data.id,
-          session_id: data.session_id,
-          input_type: data.input_type,
-          input_snippet: data.input_snippet,
-          pr_title: data.pr_title,
-          pr_author: data.pr_author,
-          findings: data.findings || [],
-          agent_trace: data.agent_trace || [],
-          tool_calls_count: data.tool_calls_count || 0,
-          summary: data.summary,
-          provider_used: data.provider_used,
-          status: data.status,
-          created_at: data.created_at,
-        };
-        inMemoryTryRuns.set(saved.id, saved);
-        await setCachedValue(`try_run:${saved.id}`, saved, 86400);
-        return saved;
-      }
-    } catch (dbErr) {
-      console.warn('Supabase try_runs persistence fallback to inMemory:', dbErr);
+    if (!UUID_PATTERN.test(tryId)) {
+      throw new DatabasePersistenceError('playground run', { code: 'INVALID_UUID', message: 'Run IDs must be UUIDs.' });
     }
+
+    const { data, error } = await db
+      .from('try_runs')
+      .insert({
+        id: tryId,
+        session_id: record.session_id,
+        input_type: record.input_type,
+        input_snippet: record.input_snippet,
+        pr_title: record.pr_title,
+        pr_author: record.pr_author,
+        findings: record.findings,
+        agent_trace: record.agent_trace,
+        tool_calls_count: record.tool_calls_count,
+        summary: record.summary,
+        provider_used: record.provider_used,
+        status: record.status,
+      })
+      .select()
+      .single();
+
+    if (error || !data) throw new DatabasePersistenceError('playground run', error);
+
+    const saved: TryRun = {
+      id: data.id,
+      session_id: data.session_id,
+      input_type: data.input_type,
+      input_snippet: data.input_snippet,
+      pr_title: data.pr_title,
+      pr_author: data.pr_author,
+      findings: data.findings || [],
+      agent_trace: data.agent_trace || [],
+      tool_calls_count: data.tool_calls_count || 0,
+      summary: data.summary,
+      provider_used: data.provider_used,
+      status: data.status,
+      created_at: data.created_at,
+    };
+    inMemoryTryRuns.set(saved.id, saved);
+    try {
+      await setCachedValue(`try_run:${saved.id}`, saved, 86400);
+    } catch (cacheError) {
+      console.warn('Redis cache write failed after playground run persistence:', cacheError);
+    }
+    return saved;
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    throw new DatabasePersistenceError('playground run', { code: 'DATABASE_NOT_CONFIGURED' });
+  }
+
+  // Local development and tests may use process-local state; production never does.
+  inMemoryTryRuns.set(tryId, record);
+  try {
+    await setCachedValue(`try_run:${tryId}`, record, 86400);
+  } catch (cacheError) {
+    console.warn('Redis cache unavailable for local playground run:', cacheError);
+  }
   return record;
 }
 
@@ -1263,58 +1305,40 @@ export async function upsertInstallation(input: {
   const status = input.status ?? 'active';
   const db = getSupabaseAdmin();
   if (db) {
-    const { data: existing } = await db
+    const values = {
+      github_installation_id: input.githubInstallationId,
+      account_login: input.accountLogin.toLowerCase(),
+      status,
+      suspended_at: status === 'suspended' ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    };
+    let result = await db
       .from('installations')
-      .select('*')
-      .eq('github_installation_id', input.githubInstallationId)
-      .maybeSingle();
+      .upsert(values, { onConflict: 'github_installation_id' })
+      .select()
+      .single();
 
-    if (existing) {
-      const { data: updated, error } = await db
+    // Older installations may not have received the lifecycle migration. Only
+    // omit optional lifecycle fields for that specific schema-compatibility error.
+    if (result.error && isMissingSchemaColumn(result.error)) {
+      result = await db
         .from('installations')
-        .update({
-          account_login: input.accountLogin.toLowerCase(),
-          status,
-          suspended_at: status === 'suspended' ? new Date().toISOString() : null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existing.id)
+        .upsert(
+          {
+            github_installation_id: input.githubInstallationId,
+            account_login: input.accountLogin.toLowerCase(),
+          },
+          { onConflict: 'github_installation_id' }
+        )
         .select()
         .single();
-      if (!error && updated) return updated as Installation;
-
-      // Fallback if Phase A migration columns (status/suspended_at/updated_at) are not yet applied
-      const { data: baseUpdated, error: baseErr } = await db
-        .from('installations')
-        .update({ account_login: input.accountLogin.toLowerCase() })
-        .eq('id', existing.id)
-        .select()
-        .single();
-      if (!baseErr && baseUpdated) return baseUpdated as Installation;
-    } else {
-      const { data: created, error } = await db
-        .from('installations')
-        .insert({
-          github_installation_id: input.githubInstallationId,
-          account_login: input.accountLogin.toLowerCase(),
-          status,
-          suspended_at: status === 'suspended' ? new Date().toISOString() : null,
-        })
-        .select()
-        .single();
-      if (!error && created) return created as Installation;
-
-      // Fallback to base schema columns
-      const { data: baseCreated, error: baseErr } = await db
-        .from('installations')
-        .insert({
-          github_installation_id: input.githubInstallationId,
-          account_login: input.accountLogin.toLowerCase(),
-        })
-        .select()
-        .single();
-      if (!baseErr && baseCreated) return baseCreated as Installation;
     }
+
+    if (result.error || !result.data) {
+      throw new DatabasePersistenceError('GitHub installation', result.error);
+    }
+    assertDatabaseUuid(result.data.id, 'GitHub installation');
+    return result.data as Installation;
   }
 
   const existingMem = inMemoryInstallations.get(input.githubInstallationId);
@@ -1386,59 +1410,43 @@ export async function upsertRepoForInstallation(input: {
       githubInstallationId: input.githubInstallationId,
       accountLogin: input.accountLogin,
     });
-    const { data: existingRepo } = await db
+    assertDatabaseUuid(inst.id, 'repository installation reference');
+
+    const values = {
+      installation_id: inst.id,
+      full_name: input.fullName,
+      github_repo_id: input.githubRepoId ?? null,
+      default_branch: input.defaultBranch ?? 'main',
+      is_active: isActive,
+      updated_at: new Date().toISOString(),
+    };
+    let result = await db
       .from('repos')
-      .select('*')
-      .eq('installation_id', inst.id)
-      .eq('full_name', input.fullName)
-      .maybeSingle();
+      .upsert(values, { onConflict: 'installation_id,full_name' })
+      .select()
+      .single();
 
-    if (existingRepo) {
-      const { data: updated, error } = await db
+    if (result.error && isMissingSchemaColumn(result.error)) {
+      result = await db
         .from('repos')
-        .update({
-          is_active: isActive,
-          github_repo_id: input.githubRepoId ?? existingRepo.github_repo_id,
-          default_branch: input.defaultBranch ?? existingRepo.default_branch,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existingRepo.id)
+        .upsert(
+          {
+            installation_id: inst.id,
+            full_name: input.fullName,
+            is_active: isActive,
+          },
+          { onConflict: 'installation_id,full_name' }
+        )
         .select()
         .single();
-      if (!error && updated) return updated as Repo;
-
-      const { data: baseUpdated, error: baseErr } = await db
-        .from('repos')
-        .update({ is_active: isActive })
-        .eq('id', existingRepo.id)
-        .select()
-        .single();
-      if (!baseErr && baseUpdated) return baseUpdated as Repo;
-    } else {
-      const { data: created, error } = await db
-        .from('repos')
-        .insert({
-          installation_id: inst.id,
-          full_name: input.fullName,
-          github_repo_id: input.githubRepoId ?? null,
-          default_branch: input.defaultBranch ?? 'main',
-          is_active: isActive,
-        })
-        .select()
-        .single();
-      if (!error && created) return created as Repo;
-
-      const { data: baseCreated, error: baseErr } = await db
-        .from('repos')
-        .insert({
-          installation_id: inst.id,
-          full_name: input.fullName,
-          is_active: isActive,
-        })
-        .select()
-        .single();
-      if (!baseErr && baseCreated) return baseCreated as Repo;
     }
+
+    if (result.error || !result.data) {
+      throw new DatabasePersistenceError('GitHub repository', result.error);
+    }
+    assertDatabaseUuid(result.data.id, 'GitHub repository');
+    assertDatabaseUuid(result.data.installation_id, 'GitHub repository installation reference');
+    return result.data as Repo;
   }
 
   const inst = await upsertInstallation({
@@ -1704,7 +1712,8 @@ export async function initReviewChunks(
 ): Promise<void> {
   const db = getSupabaseAdmin();
   if (db) {
-    await db
+    assertDatabaseUuid(reviewRunId, 'review chunk run reference');
+    const { error: runError } = await db
       .from('review_runs')
       .update({
         total_chunks: chunks.length,
@@ -1715,6 +1724,7 @@ export async function initReviewChunks(
         reducer_claimed_at: null,
       })
       .eq('id', reviewRunId);
+    if (runError) throw new DatabasePersistenceError('review chunk summary initialization', runError);
 
     if (chunks.length > 0) {
       const rows = chunks.map((files, index) => ({
@@ -1723,9 +1733,14 @@ export async function initReviewChunks(
         files,
         status: 'queued',
       }));
-      await db.from('review_chunks').upsert(rows, { onConflict: 'review_run_id,chunk_index' });
+      const { error } = await db.from('review_chunks').upsert(rows, { onConflict: 'review_run_id,chunk_index' });
+      if (error) throw new DatabasePersistenceError('review chunks initialization', error);
     }
     return;
+  }
+
+  if (process.env.NODE_ENV !== 'test') {
+    throw new DatabasePersistenceError('review chunks initialization', { code: 'DATABASE_NOT_CONFIGURED' });
   }
 
   const memChunks: ReviewChunk[] = chunks.map((files, index) => ({
@@ -1764,6 +1779,7 @@ export async function completeReviewChunkAtomic(
 }> {
   const db = getSupabaseAdmin();
   if (db) {
+    assertDatabaseUuid(reviewRunId, 'review chunk run reference');
     const { data, error } = await db.rpc('complete_review_chunk_atomic', {
       p_run_id: reviewRunId,
       p_chunk_index: chunkIndex,
@@ -1771,16 +1787,19 @@ export async function completeReviewChunkAtomic(
       p_findings: findings,
       p_error_message: errorMessage ?? null,
     });
-    if (!error && data) {
-      return {
-        found: Boolean(data.found),
-        alreadyFinished: Boolean(data.already_finished),
-        totalChunks: Number(data.total_chunks ?? 0),
-        completedChunks: Number(data.completed_chunks ?? 0),
-        failedChunks: Number(data.failed_chunks ?? 0),
-        shouldReduce: Boolean(data.should_reduce),
-      };
-    }
+    if (error || !data) throw new DatabasePersistenceError('review chunk completion', error);
+    return {
+      found: Boolean(data.found),
+      alreadyFinished: Boolean(data.already_finished),
+      totalChunks: Number(data.total_chunks ?? 0),
+      completedChunks: Number(data.completed_chunks ?? 0),
+      failedChunks: Number(data.failed_chunks ?? 0),
+      shouldReduce: Boolean(data.should_reduce),
+    };
+  }
+
+  if (process.env.NODE_ENV !== 'test') {
+    throw new DatabasePersistenceError('review chunk completion', { code: 'DATABASE_NOT_CONFIGURED' });
   }
 
   const chunks = inMemoryChunks.get(reviewRunId);
@@ -1852,12 +1871,17 @@ export async function completeReviewChunkAtomic(
 export async function getReviewChunks(reviewRunId: string): Promise<ReviewChunk[]> {
   const db = getSupabaseAdmin();
   if (db) {
+    assertDatabaseUuid(reviewRunId, 'review chunk run lookup');
     const { data, error } = await db
       .from('review_chunks')
       .select('*')
       .eq('review_run_id', reviewRunId)
       .order('chunk_index', { ascending: true });
-    if (!error && data) return data as ReviewChunk[];
+    if (error) throw new DatabasePersistenceError('review chunk lookup', error);
+    return (data ?? []) as ReviewChunk[];
+  }
+  if (process.env.NODE_ENV !== 'test') {
+    throw new DatabasePersistenceError('review chunk lookup', { code: 'DATABASE_NOT_CONFIGURED' });
   }
   return inMemoryChunks.get(reviewRunId) ?? [];
 }

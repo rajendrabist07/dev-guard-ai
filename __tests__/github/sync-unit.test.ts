@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Octokit } from '@octokit/rest';
 import { syncGitHubInstallationsForUser, syncInstallationReposById } from '@/lib/github/sync';
 import * as ghClient from '@/lib/github/client';
-import { inMemoryInstallations, inMemoryRepos } from '@/lib/db/supabase';
+import * as db from '@/lib/db/supabase';
+import { DatabasePersistenceError, inMemoryInstallations, inMemoryRepos } from '@/lib/db/supabase';
 
 vi.mock('@octokit/auth-app', () => ({
   createAppAuth: vi.fn(() => vi.fn().mockResolvedValue({ token: 'app-jwt-token' })),
@@ -113,6 +114,25 @@ describe('lib/github/sync.ts unit tests', () => {
     const direct = await syncInstallationReposById(55501, 'rajendrabist07');
     expect(direct.count).toBe(2);
 
+    vi.unstubAllEnvs();
+  });
+
+  it('reports database_error and returns no synthetic IDs when persistence fails', async () => {
+    vi.stubEnv('GITHUB_APP_ID', '4524221');
+    vi.stubEnv('GITHUB_APP_PRIVATE_KEY', '-----BEGIN RSA PRIVATE KEY-----\\nTEST\\n-----END RSA PRIVATE KEY-----');
+    vi.spyOn(db, 'getSupabaseAdmin').mockReturnValue({} as any);
+    vi.spyOn(db, 'upsertInstallation').mockRejectedValue(
+      new DatabasePersistenceError('GitHub installation', { code: '42501', message: 'permission denied' })
+    );
+
+    const res = await syncGitHubInstallationsForUser('rajendrabist07');
+
+    expect(res.syncStatus.state).toBe('database_error');
+    expect(res.syncedInstallations).toBe(0);
+    expect(res.syncedRepos).toBe(0);
+    expect(res.repoIds).toEqual([]);
+    expect(res.syncStatus.installationCount).toBe(1);
+    expect(res.syncStatus.hint).toContain('Supabase did not persist');
     vi.unstubAllEnvs();
   });
 });
