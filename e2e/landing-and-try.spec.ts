@@ -1,4 +1,42 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * This suite checks the browser contract. Keep it independent from Supabase,
+ * Redis, and paid model APIs; server-side persistence is covered by API tests.
+ */
+async function mockCompletedTryReview(page: Page) {
+  await page.route('**/api/try', async (route) => {
+    const request = route.request();
+    const payload = request.postDataJSON() as { diff?: string; fileNames?: string[] };
+
+    if (request.method() !== 'POST' || !payload.diff || !Array.isArray(payload.fileNames)) {
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Invalid test review request' }),
+      });
+      return;
+    }
+
+    // The SSE shape mirrors the successful completion event consumed by /try.
+    const completion = {
+      type: 'complete',
+      reviewRunId: '0a1b2c3d-4e5f-4678-9abc-def012345678',
+      providerUsed: 'deterministic-test-fixture',
+      toolCallsCount: 3,
+      trace: [],
+      findings: [],
+      summary: 'Isolated browser test review completed.',
+      shareUrl: '/try/result/0a1b2c3d-4e5f-4678-9abc-def012345678',
+    };
+
+    await route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      body: `data: ${JSON.stringify(completion)}\n\n`,
+    });
+  });
+}
 
 test.describe('E2E — Landing Page & Interactive Try Flow', () => {
   test.beforeEach(async ({ page }, testInfo) => {
@@ -29,6 +67,7 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
   });
 
   test('navigates from landing to /try playground and runs sample code review', async ({ page }) => {
+    await mockCompletedTryReview(page);
     await page.goto('/');
 
     // Click primary CTA
@@ -50,6 +89,7 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
   });
 
   test('custom code paste execution and shareable link generation', async ({ page }) => {
+    await mockCompletedTryReview(page);
     await page.goto('/try');
 
     // Switch to Paste Your Own Code mode
@@ -75,6 +115,7 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
   });
 
   test('enforces loading state or rate-limit cooldown during submission', async ({ page }) => {
+    await mockCompletedTryReview(page);
     await page.goto('/try');
 
     const submitBtn = page.locator('button:has-text("Run Review on Sample File"), button:has-text("Reviewing Sample Code"), button:has-text("Cooldown")').first();
