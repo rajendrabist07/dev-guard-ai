@@ -7,8 +7,8 @@ export function Table({
   ...props
 }: React.TableHTMLAttributes<HTMLTableElement> & { caption?: string }) {
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm focus-visible:outline-none">
-      <table className={`w-full text-left text-sm border-collapse ${className}`} {...props}>
+    <div tabIndex={0} className="w-full overflow-x-auto rounded-xl border border-white/[0.08] bg-[#111114] focus-visible:outline-none">
+      <table className={`w-full text-left text-sm border-collapse tabular-nums ${className}`} {...props}>
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
       </table>
@@ -23,7 +23,7 @@ export function TableHeader({
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead
-      className={`bg-slate-950/80 border-b border-slate-800 text-xs font-semibold uppercase font-mono tracking-wider text-slate-300 ${className}`}
+      className={`bg-[#18181c] border-b border-white/[0.08] text-xs font-semibold font-mono text-zinc-300 ${className}`}
       {...props}
     >
       {children}
@@ -37,7 +37,7 @@ export function TableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={`divide-y divide-slate-800/70 text-slate-200 ${className}`} {...props}>
+    <tbody className={`divide-y divide-white/[0.08] text-zinc-200 ${className}`} {...props}>
       {children}
     </tbody>
   );
@@ -50,7 +50,7 @@ export function TableRow({
 }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={`hover:bg-slate-800/40 transition-colors focus-within:bg-slate-800/40 ${className}`}
+      className={`hover:bg-white/[0.03] transition-colors focus-within:bg-white/[0.03] ${className}`}
       {...props}
     >
       {children}

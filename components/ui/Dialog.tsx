@@ -48,15 +48,15 @@ export function Dialog({
       }}
     >
       <div
-        className={`relative w-full ${maxWidth} bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150`}
+        className={`relative w-full ${maxWidth} bg-[#111114] border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}
       >
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#18181c]">
           <div>
-            <h2 id="dialog-title" className="text-lg font-bold text-slate-100 tracking-tight">
+            <h2 id="dialog-title" className="text-lg font-semibold text-zinc-100 tracking-tight">
               {title}
             </h2>
             {description && (
-              <p id="dialog-description" className="text-xs text-slate-400 mt-0.5">
+              <p id="dialog-description" className="text-xs text-zinc-400 mt-0.5">
                 {description}
               </p>
             )}
@@ -64,7 +64,7 @@ export function Dialog({
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

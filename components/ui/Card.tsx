@@ -7,7 +7,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`rounded-2xl bg-slate-900/80 border border-slate-800 text-slate-100 shadow-lg shadow-black/40 backdrop-blur-md transition-all ${className}`}
+      className={`rounded-xl bg-[#111114] border border-white/[0.08] text-zinc-100 transition-colors ${className}`}
       {...props}
     >
       {children}
@@ -21,7 +21,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`p-6 border-b border-slate-800/80 ${className}`} {...props}>
+    <div className={`p-5 sm:p-6 border-b border-white/[0.08] ${className}`} {...props}>
       {children}
     </div>
   );
@@ -34,7 +34,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={`text-lg font-bold text-slate-50 tracking-tight leading-snug ${className}`}
+      className={`text-base sm:text-lg font-semibold text-zinc-50 tracking-tight leading-snug ${className}`}
       {...props}
     >
       {children}
@@ -48,7 +48,7 @@ export function CardDescription({
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={`text-sm text-slate-400 mt-1 leading-normal ${className}`} {...props}>
+    <p className={`text-sm text-zinc-400 mt-1 leading-normal ${className}`} {...props}>
       {children}
     </p>
   );
@@ -60,7 +60,7 @@ export function CardContent({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`p-6 ${className}`} {...props}>
+    <div className={`p-5 sm:p-6 ${className}`} {...props}>
       {children}
     </div>
   );
@@ -73,7 +73,7 @@ export function CardFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`p-6 pt-0 border-t border-slate-800/60 mt-4 flex items-center justify-between ${className}`}
+      className={`p-5 sm:p-6 pt-0 border-t border-white/[0.08] mt-4 flex items-center justify-between ${className}`}
       {...props}
     >
       {children}

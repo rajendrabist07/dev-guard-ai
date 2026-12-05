@@ -18,8 +18,8 @@ test.describe('E2E — Auth Guards, Protected Pages & Dashboard State', () => {
   test('login page contains truthful security guarantees and GitHub OAuth disclaimer', async ({ page }) => {
     await page.goto('/login');
 
-    await expect(page.getByText(/Zero-trust authenticated access/i)).toBeVisible();
-    await expect(page.getByText(/Identity is validated directly against GitHub OAuth/i)).toBeVisible();
+    await expect(page.getByText(/Authenticate with your GitHub account/i)).toBeVisible();
+    await expect(page.getByText(/Identity is verified directly against GitHub OAuth/i)).toBeVisible();
   });
 
   test('login page GitHub OAuth button is visible and enabled', async ({ page }) => {

@@ -7,7 +7,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-lg bg-slate-800/80 ${className}`}
+      className={`animate-pulse rounded-lg bg-[#18181c] ${className}`}
       {...props}
     />
   );
@@ -15,7 +15,7 @@ export function Skeleton({
 
 export function SkeletonCard() {
   return (
-    <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+    <div className="p-6 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-4">
       <Skeleton className="h-5 w-1/3" />
       <Skeleton className="h-8 w-1/2" />
       <Skeleton className="h-4 w-4/5" />

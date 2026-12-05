@@ -170,8 +170,27 @@ export async function verifyGitHubWebhook(body: string, signature: string): Prom
   }
 }
 
+export function normalizeGitHubPrivateKey(raw?: string): string {
+  let key = (raw ?? process.env.GITHUB_APP_PRIVATE_KEY ?? process.env.GITHUB_PRIVATE_KEY ?? '').trim();
+  if (!key) return '';
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1).trim();
+  }
+  if (!key.includes('-----BEGIN') && /^[A-Za-z0-9+/=]+$/.test(key.replace(/\s+/g, ''))) {
+    try {
+      const decoded = Buffer.from(key, 'base64').toString('utf8');
+      if (decoded.includes('-----BEGIN')) {
+        key = decoded;
+      }
+    } catch {
+      // Keep original key if base64 decode fails
+    }
+  }
+  return key.replace(/\\n/g, '\n').replace(/\r\n/g, '\n');
+}
+
 function getGitHubPrivateKey(): string {
-  return (process.env.GITHUB_APP_PRIVATE_KEY || process.env.GITHUB_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+  return normalizeGitHubPrivateKey();
 }
 
 /**

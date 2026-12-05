@@ -56,19 +56,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           const config = {
             success: {
               icon: <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />,
-              border: 'border-emerald-500/30 bg-slate-900/95',
+              border: 'border-emerald-500/30 bg-[#111114]',
             },
             warning: {
               icon: <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />,
-              border: 'border-amber-500/30 bg-slate-900/95',
+              border: 'border-amber-500/30 bg-[#111114]',
             },
             error: {
               icon: <XCircle className="w-5 h-5 text-rose-400 shrink-0" />,
-              border: 'border-rose-500/30 bg-slate-900/95',
+              border: 'border-rose-500/30 bg-[#111114]',
             },
             info: {
               icon: <Info className="w-5 h-5 text-sky-400 shrink-0" />,
-              border: 'border-sky-500/30 bg-slate-900/95',
+              border: 'border-sky-500/30 bg-[#111114]',
             },
           }[t.type];
 
@@ -76,17 +76,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className={`pointer-events-auto p-4 rounded-xl border ${config.border} shadow-2xl backdrop-blur-md flex items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150`}
+              className={`pointer-events-auto p-4 rounded-xl border ${config.border} shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150`}
             >
               {config.icon}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-100">{t.title}</p>
-                {t.message && <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{t.message}</p>}
+                <p className="text-sm font-semibold text-zinc-100">{t.title}</p>
+                {t.message && <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{t.message}</p>}
               </div>
               <button
                 onClick={() => removeToast(t.id)}
                 aria-label="Dismiss notification"
-                className="min-h-[44px] min-w-[44px] -m-2 inline-flex items-center justify-center text-slate-400 hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-lg"
+                className="min-h-[44px] min-w-[44px] -m-2 inline-flex items-center justify-center text-zinc-400 hover:text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>

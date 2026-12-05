@@ -62,15 +62,17 @@ export default function ExportReportMenu({
   return (
     <div className="relative inline-block text-left">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center space-x-1.5 rounded-xl font-bold transition-all border ${
+        aria-expanded={isOpen}
+        className={`flex items-center gap-1.5 rounded-xl font-semibold transition-colors border min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
           isSmall
-            ? 'px-3 py-1.5 text-xs bg-gray-800/90 hover:bg-gray-800 text-gray-200 border-gray-700'
-            : 'px-4 py-2 text-xs bg-gray-900/90 hover:bg-gray-800 text-emerald-400 border-emerald-500/30 hover:border-emerald-500/50 shadow-md shadow-emerald-950'
+            ? 'px-3 py-2 text-xs bg-[#18181c] hover:bg-[#202026] text-zinc-200 border-white/[0.12]'
+            : 'px-4 py-2 text-xs bg-[#18181c] hover:bg-[#202026] text-indigo-300 border-white/[0.12]'
         }`}
         title="Export or copy review findings report"
       >
-        <Download className="w-3.5 h-3.5 text-emerald-400" />
+        <Download className="w-3.5 h-3.5 text-indigo-400" />
         <span>{buttonLabel}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -78,56 +80,56 @@ export default function ExportReportMenu({
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-gray-950 border border-gray-800 shadow-2xl z-50 p-1.5 space-y-1 backdrop-blur-xl animate-fade-in font-mono text-xs">
-            <div className="px-3 py-2 border-b border-gray-800 text-[10px] text-gray-400 uppercase tracking-wider font-bold">
+          <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#111114] border border-white/[0.12] shadow-2xl z-50 p-1.5 space-y-1 font-mono text-xs">
+            <div className="px-3 py-2 border-b border-white/[0.08] text-[10px] text-zinc-400 uppercase tracking-wider font-semibold">
               Export Compliance Deliverable
             </div>
 
-            {/* PDF Option */}
             <button
+              type="button"
               onClick={handleDownloadPdf}
               disabled={isExportingPdf}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-gray-200 hover:bg-emerald-950/40 hover:text-emerald-300 transition-colors text-left group"
+              className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl text-zinc-200 hover:bg-[#18181c] hover:text-indigo-300 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <div className="flex items-center space-x-2">
-                <FileText className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-indigo-400" />
                 <span className="font-sans font-medium text-xs">PDF Document</span>
               </div>
               {isExportingPdf ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
               ) : (
-                <span className="text-[10px] text-gray-500">.pdf</span>
+                <span className="text-[11px] text-zinc-500">.pdf</span>
               )}
             </button>
 
-            {/* Markdown File Option */}
             <button
+              type="button"
               onClick={handleDownloadMarkdown}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-gray-200 hover:bg-emerald-950/40 hover:text-emerald-300 transition-colors text-left group"
+              className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl text-zinc-200 hover:bg-[#18181c] hover:text-indigo-300 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <div className="flex items-center space-x-2">
-                <FileCode className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+              <div className="flex items-center gap-2">
+                <FileCode className="w-4 h-4 text-sky-400" />
                 <span className="font-sans font-medium text-xs">Markdown File</span>
               </div>
-              <span className="text-[10px] text-gray-500">.md</span>
+              <span className="text-[11px] text-zinc-500">.md</span>
             </button>
 
-            {/* Copy Markdown to Clipboard */}
             <button
+              type="button"
               onClick={handleCopyMarkdown}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-gray-200 hover:bg-emerald-950/40 hover:text-emerald-300 transition-colors text-left group border-t border-gray-800/80"
+              className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl text-zinc-200 hover:bg-[#18181c] hover:text-indigo-300 transition-colors text-left border-t border-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2">
                 {isCopied ? (
-                  <Check className="w-4 h-4 text-emerald-400 animate-bounce" />
+                  <Check className="w-4 h-4 text-emerald-400" />
                 ) : (
-                  <Copy className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                  <Copy className="w-4 h-4 text-amber-400" />
                 )}
                 <span className="font-sans font-medium text-xs">
                   {isCopied ? 'Copied to Clipboard!' : 'Copy as Markdown'}
                 </span>
               </div>
-              {isCopied && <span className="text-[10px] text-emerald-400 font-bold">✓</span>}
+              {isCopied && <span className="text-[11px] text-emerald-400 font-semibold">✓</span>}
             </button>
           </div>
         </>

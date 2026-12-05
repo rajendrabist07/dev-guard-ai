@@ -224,6 +224,14 @@ export interface AnalyticsData {
   cacheHitRate: number;
 }
 
+export interface DashboardSyncStatus {
+  state: 'synced' | 'missing_app_credentials' | 'github_api_error' | 'no_installation_found';
+  installationCount: number;
+  repoCount: number;
+  lastSyncedAt: string;
+  hint?: string;
+}
+
 export interface DashboardData {
   repos: Repo[];
   reviewRuns: DisplayReviewRun[];
@@ -231,6 +239,7 @@ export interface DashboardData {
   stats: DashboardStats;
   analytics: AnalyticsData;
   installUrl: string | null;
+  syncStatus?: DashboardSyncStatus;
   config: {
     hasSupabase: boolean;
     hasGitHubAppInstallUrl: boolean;

@@ -42,12 +42,30 @@ describe('lib/github/sync.ts unit tests', () => {
     vi.restoreAllMocks();
   });
 
+  it('normalizes GitHub App private keys from quoted, escaped, and base64 formats', () => {
+    const pem = '-----BEGIN RSA PRIVATE KEY-----\nLINE1\nLINE2\n-----END RSA PRIVATE KEY-----';
+    expect(ghClient.normalizeGitHubPrivateKey(`"${pem.replace(/\n/g, '\\n')}"`)).toBe(pem);
+    expect(ghClient.normalizeGitHubPrivateKey(Buffer.from(pem, 'utf8').toString('base64'))).toBe(pem);
+    expect(ghClient.normalizeGitHubPrivateKey('')).toBe('');
+  });
+
   it('skips sync gracefully when GITHUB_APP_ID or private key is missing', async () => {
     vi.stubEnv('GITHUB_APP_ID', '');
     vi.stubEnv('GITHUB_APP_PRIVATE_KEY', '');
     const res = await syncGitHubInstallationsForUser('rajendrabist07');
     expect(res.skipped).toBe(true);
     expect(res.syncedRepos).toBe(0);
+    expect(res.syncStatus.state).toBe('missing_app_credentials');
+    vi.unstubAllEnvs();
+  });
+
+  it('returns no_installation_found when user has no matching GitHub App installations', async () => {
+    vi.stubEnv('GITHUB_APP_ID', '4524221');
+    vi.stubEnv('GITHUB_APP_PRIVATE_KEY', '-----BEGIN RSA PRIVATE KEY-----\\nTEST\\n-----END RSA PRIVATE KEY-----');
+    const res = await syncGitHubInstallationsForUser('someone-else-not-installed');
+    expect(res.syncedInstallations).toBe(0);
+    expect(res.syncedRepos).toBe(0);
+    expect(res.syncStatus.state).toBe('no_installation_found');
     vi.unstubAllEnvs();
   });
 
@@ -88,6 +106,7 @@ describe('lib/github/sync.ts unit tests', () => {
     expect(res.syncedInstallations).toBe(1);
     expect(res.syncedRepos).toBe(2);
     expect(res.repoIds).toHaveLength(2);
+    expect(res.syncStatus.state).toBe('synced');
     expect(inMemoryInstallations.get('55501')?.account_login).toBe('rajendrabist07');
     expect(inMemoryInstallations.has('55502')).toBe(false);
 

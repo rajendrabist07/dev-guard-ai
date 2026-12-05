@@ -34,14 +34,14 @@ export function Badge({
     warning: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
     danger: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    slate: 'bg-slate-800 text-slate-300 border-slate-700',
-    outline: 'bg-transparent text-slate-300 border-slate-700 hover:border-slate-600',
-    purple: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+    slate: 'bg-[#18181c] text-zinc-300 border-white/[0.10]',
+    outline: 'bg-transparent text-zinc-300 border-white/[0.12] hover:border-white/[0.20]',
+    purple: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30',
   };
 
   const sizeClasses = {
     sm: 'text-xs px-2 py-0.5 rounded-md font-medium font-mono',
-    md: 'text-xs px-2.5 py-1 rounded-full font-semibold font-mono',
+    md: 'text-xs px-2.5 py-1 rounded-md font-semibold font-mono',
   };
 
   return (

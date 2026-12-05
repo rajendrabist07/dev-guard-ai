@@ -16,17 +16,20 @@ test.describe('Phase B & C: Responsive, Axe, Keyboard & Live /api/docs Verificat
     { name: '1280', width: 1280, height: 800 },
     { name: '1920', width: 1920, height: 1080 },
   ]) {
-    test(`landing page has no horizontal overflow and captures screenshot at ${vp.name}px`, async ({ page }) => {
+    test(`core public routes have no horizontal overflow at ${vp.name}px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      for (const route of ['/', '/try', '/login']) {
+        await page.goto(route);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-      const overflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > window.innerWidth;
-      });
-      expect(overflow).toBe(false);
+        const overflow = await page.evaluate(() => {
+          return document.documentElement.scrollWidth > window.innerWidth;
+        });
+        expect(overflow, `Horizontal overflow detected on ${route} at ${vp.name}px`).toBe(false);
+      }
 
       if (vp.width !== 1920) {
+        await page.goto('/');
         await page.screenshot({
           path: path.join(SCREENSHOT_DIR, `landing-${vp.name}.png`),
           fullPage: false,
@@ -35,8 +38,8 @@ test.describe('Phase B & C: Responsive, Axe, Keyboard & Live /api/docs Verificat
     });
   }
 
-  test('audits /privacy and /api/docs with axe-core (0 serious/critical)', async ({ page }) => {
-    for (const route of ['/privacy', '/api/docs']) {
+  test('audits /, /try, /login, /privacy and /api/docs with axe-core (0 serious/critical)', async ({ page }) => {
+    for (const route of ['/', '/try', '/login', '/privacy', '/api/docs']) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
       const results = await new AxeBuilder({ page })

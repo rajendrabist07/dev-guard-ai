@@ -16,7 +16,7 @@ describe('Phase 7 Frontend Design System & Accessibility Primitives', () => {
       const rendered = btn.render(el.props, null);
       expect(rendered.props.className).toContain('min-h-[44px]');
       expect(rendered.props.className).toContain('focus-visible:ring-2');
-      expect(rendered.props.className).toContain('focus-visible:ring-emerald-400');
+      expect(rendered.props.className).toContain('focus-visible:ring-indigo-400');
     });
 
     it('sets aria-busy and disabled when in loading state', () => {

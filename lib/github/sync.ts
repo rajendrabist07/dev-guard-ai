@@ -1,12 +1,13 @@
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
-import { getOctokitClient } from './client';
+import { getOctokitClient, normalizeGitHubPrivateKey } from './client';
 import { upsertInstallation, upsertRepoForInstallation } from '@/lib/db/supabase';
+import { DashboardSyncStatus } from '@/lib/db/types';
 import { logger } from '@/lib/observability/logger';
 
 function getAppCredentials(): { appId: string; privateKey: string } | null {
-  const appId = process.env.GITHUB_APP_ID || '';
-  const privateKey = (process.env.GITHUB_APP_PRIVATE_KEY || process.env.GITHUB_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+  const appId = (process.env.GITHUB_APP_ID || '').trim();
+  const privateKey = normalizeGitHubPrivateKey();
   if (!appId || !privateKey) return null;
   return { appId, privateKey };
 }
@@ -50,17 +51,34 @@ export async function syncInstallationReposById(
 
 /**
  * Reconciles GitHub App installations and accessible repositories for a verified
- * GitHub login directly from the GitHub App API.
+ * GitHub login directly from the GitHub App API, returning structured non-secret diagnostics.
  */
 export async function syncGitHubInstallationsForUser(githubLogin: string): Promise<{
   syncedInstallations: number;
   syncedRepos: number;
   repoIds: string[];
   skipped?: boolean;
+  syncStatus: DashboardSyncStatus;
 }> {
+  const nowIso = new Date().toISOString();
   const creds = getAppCredentials();
+
   if (!creds || !githubLogin) {
-    return { syncedInstallations: 0, syncedRepos: 0, repoIds: [], skipped: true };
+    return {
+      syncedInstallations: 0,
+      syncedRepos: 0,
+      repoIds: [],
+      skipped: true,
+      syncStatus: {
+        state: 'missing_app_credentials',
+        installationCount: 0,
+        repoCount: 0,
+        lastSyncedAt: nowIso,
+        hint: !creds
+          ? 'GITHUB_APP_ID or GITHUB_APP_PRIVATE_KEY is not configured on the server.'
+          : 'Sign in with GitHub to match your account installations.',
+      },
+    };
   }
 
   try {
@@ -109,10 +127,31 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
       syncedRepos: allRepoIds.length,
     });
 
+    if (syncedInstallations === 0) {
+      return {
+        syncedInstallations: 0,
+        syncedRepos: 0,
+        repoIds: [],
+        syncStatus: {
+          state: 'no_installation_found',
+          installationCount: 0,
+          repoCount: 0,
+          lastSyncedAt: nowIso,
+          hint: `No GitHub App installation found for @${targetLogin}. Install devguard-agent on your personal account or organization.`,
+        },
+      };
+    }
+
     return {
       syncedInstallations,
       syncedRepos: allRepoIds.length,
       repoIds: allRepoIds,
+      syncStatus: {
+        state: 'synced',
+        installationCount: syncedInstallations,
+        repoCount: allRepoIds.length,
+        lastSyncedAt: nowIso,
+      },
     };
   } catch (err) {
     logger.warn('Failed to reconcile GitHub App installations from GitHub API', {
@@ -120,6 +159,17 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
       githubLogin,
       error: err instanceof Error ? err.message : String(err),
     });
-    return { syncedInstallations: 0, syncedRepos: 0, repoIds: [] };
+    return {
+      syncedInstallations: 0,
+      syncedRepos: 0,
+      repoIds: [],
+      syncStatus: {
+        state: 'github_api_error',
+        installationCount: 0,
+        repoCount: 0,
+        lastSyncedAt: nowIso,
+        hint: 'Could not reach GitHub App API. Verify GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY formatting on the server.',
+      },
+    };
   }
 }
