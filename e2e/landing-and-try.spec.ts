@@ -76,7 +76,7 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
     await expect(page).toHaveURL(/\/try/);
 
     // Verify playground loaded
-    await expect(page.getByRole('heading', { name: /try devguard ai live/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /try devguard live/i })).toBeVisible();
 
     // Click "Run Review on Sample File"
     const submitBtn = page.getByRole('button', { name: /run review on sample file/i });
@@ -85,7 +85,7 @@ test.describe('E2E — Landing Page & Interactive Try Flow', () => {
 
     // Review results should render share & action controls
     await expect(page.getByRole('button', { name: /copy share link/i })).toBeVisible({ timeout: 25000 });
-    await expect(page.getByRole('link', { name: /open shareable view/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /shareable view/i })).toBeVisible();
   });
 
   test('custom code paste execution and shareable link generation', async ({ page }) => {

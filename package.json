@@ -23,8 +23,10 @@
     "eval:promote": "npx tsx evals/run-eval.ts --update-baseline",
     "eval:real": "npx tsx evals/run-real-world-eval.ts",
     "models:check": "npx tsx scripts/check-model-currency.ts",
-    "no-emoji": "node scripts/no-emoji.mjs",
-    "ci:all": "npm run typecheck && npm run lint && npm run test:coverage && npm run eval:gate && npm run build"
+    "no-emoji": "npx tsx scripts/no-emoji.ts",
+    "no-dummy": "npx tsx scripts/no-dummy.ts",
+    "contrast": "npx tsx scripts/check-contrast.ts",
+    "ci:all": "npm run no-emoji && npm run no-dummy && npm run typecheck && npm run lint && npm run test:coverage && npm run eval:gate && npm run build"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

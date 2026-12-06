@@ -6,7 +6,7 @@ test.describe('E2E — Auth Guards, Protected Pages & Dashboard State', () => {
     await expect(page).toHaveURL(/\/login\?redirect=%2Fdashboard/);
 
     // Verify login page renders correctly
-    await expect(page.getByRole('heading', { name: /sign in to devguard ai/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /sign in to devguard/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /continue with github/i })).toBeVisible();
   });
 

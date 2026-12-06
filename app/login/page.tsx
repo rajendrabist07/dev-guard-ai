@@ -3,9 +3,11 @@
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
-import { BrandMark } from '@/components/BrandMark';
+import { MarkOnly } from '@/components/brand/BrandLockup';
 import GithubIcon from '@/components/icons/GithubIcon';
-import { ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { SeverityCriticalIcon } from '@/components/icons/SeverityIcons';
+import { ArrowRight } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 
 function LoginForm() {
@@ -57,46 +59,42 @@ function LoginForm() {
   };
 
   return (
-    <div className="max-w-md w-full mx-auto p-6 sm:p-8 rounded-xl bg-[#111114] border border-white/[0.08] space-y-6">
+    <div className="max-w-md w-full mx-auto p-6 sm:p-8 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-6">
       <div className="text-center space-y-3">
         <div className="inline-flex items-center justify-center">
-          <BrandMark size={44} />
+          <MarkOnly size={40} />
         </div>
-        <h1 className="text-2xl font-bold text-zinc-50 tracking-tight">Sign in to DevGuard AI</h1>
-        <p className="text-sm text-zinc-400 leading-relaxed">
+        <h1 className="text-[24px] font-semibold text-[var(--text-1)]">Sign in to DevGuard</h1>
+        <p className="text-[14px] text-[var(--text-2)] leading-relaxed">
           Authenticate with your GitHub account to view connected repositories and pull request security reviews.
         </p>
       </div>
 
       {authError && (
-        <div role="alert" className="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-start gap-3 text-rose-300 text-xs leading-relaxed">
-          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" aria-hidden="true" />
+        <div
+          role="alert"
+          className="p-3.5 rounded-[4px] bg-[var(--critical-bg)] border border-[var(--critical-border)] flex items-start gap-2.5 text-[var(--critical-text)] text-[13px] leading-relaxed"
+        >
+          <SeverityCriticalIcon size={16} className="text-[var(--critical)] mt-0.5" />
           <span>{authError}</span>
         </div>
       )}
 
       <div className="space-y-4">
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="lg"
           onClick={handleGitHubLogin}
-          disabled={loading}
-          className="w-full min-h-[48px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600 text-white font-semibold text-sm border border-indigo-400/30 transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]"
+          isLoading={loading}
+          className="w-full"
+          leftIcon={<GithubIcon className="w-4 h-4 fill-current" />}
+          rightIcon={<ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />}
         >
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              <span>Redirecting to GitHub...</span>
-            </>
-          ) : (
-            <>
-              <GithubIcon className="w-5 h-5 fill-current" />
-              <span>Continue with GitHub</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </>
-          )}
-        </button>
+          {loading ? 'Redirecting to GitHub...' : 'Continue with GitHub'}
+        </Button>
 
-        <p className="text-xs text-zinc-400 text-center leading-relaxed">
+        <p className="text-[12px] text-[var(--text-3)] text-center leading-relaxed">
           Identity is verified directly against GitHub OAuth via Supabase Auth. No passwords or editable profile fields are used for authorization.
         </p>
       </div>
@@ -106,14 +104,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200">
+    <div className="min-h-[100dvh] flex flex-col bg-[var(--bg)] text-[var(--text-1)]">
       <Navbar />
-      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 sm:px-6 py-12 outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-12 outline-none">
         <Suspense
           fallback={
-            <div className="text-center text-zinc-400 text-sm">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-400" />
-              Loading sign in...
+            <div className="max-w-md w-full mx-auto p-8 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] text-center text-[13px] font-mono text-[var(--text-3)]">
+              Loading authentication...
             </div>
           }
         >

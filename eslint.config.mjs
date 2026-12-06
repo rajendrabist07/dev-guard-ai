@@ -17,12 +17,24 @@ const eslintConfig = [
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/__tests__/**', '**/fixtures/**'],
+              message: 'Do not import test or fixture modules into production code.',
+            },
+          ],
+        },
+      ],
     },
   },
   {
-    files: ['__tests__/**', '**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts'],
+    files: ['__tests__/**', 'evals/**', '**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
+      'no-restricted-imports': 'off',
     },
   },
 ];

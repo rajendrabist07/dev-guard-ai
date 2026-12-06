@@ -3,18 +3,29 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { PrCommentPreview } from '@/components/landing/PrCommentPreview';
 import { PipelineDiagram } from '@/components/PipelineDiagram';
-import { BrandMark } from '@/components/BrandMark';
-import { Button } from '@/components/ui/Button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { FooterLockup } from '@/components/brand/BrandLockup';
 import {
-  ShieldAlert,
-  ArrowRight,
-  Terminal,
-  CheckCircle2,
-  XCircle,
-  ExternalLink,
-  FileCode2,
-} from 'lucide-react';
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  StackedList,
+} from '@/components/ui';
+import {
+  AstTreeIcon,
+  CveAdvisoryIcon,
+  CheckRunIcon,
+  DiffHunkIcon,
+} from '@/components/icons/SecurityIcons';
+import { SeverityPassIcon, SeverityCriticalIcon } from '@/components/icons/SeverityIcons';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import GithubIcon from '@/components/icons/GithubIcon';
 import { getGitHubAppInstallUrl } from '@/lib/github/config';
 import evalResults from '@/evals/results.json';
@@ -41,12 +52,12 @@ export default function Home() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'DevGuard AI',
+    name: 'DevGuard',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Web',
     url: 'https://dev-guard-ai.vercel.app',
     description:
-      'Autonomous PR security review agent. Executes deterministic AST analysis across 13 CWE classes, OSV.dev dependency scans, and invariant verification before zero-trust LLM synthesis.',
+      'Pull request security review agent. Executes deterministic AST analysis across 13 CWE classes, OSV.dev dependency scans, and invariant verification before zero-trust LLM synthesis.',
     featureList: [
       'HMAC-verified GitHub pull request reviews',
       'AST static security analysis across 13 CWE classes',
@@ -61,7 +72,7 @@ export default function Home() {
   const faqs = [
     {
       q: 'Does DevGuard send my code to external LLMs?',
-      a: 'Deterministic AST rules (13 CWE classes) and lockfile dependency parsing run in-app; OSV.dev receives only package names and versions. When LLM explanation synthesis is enabled, DevGuard sends only the changed PR diff (capped at 12 KB) and deterministic finding metadata to Groq (GPT-OSS 120B) or Google Gemini (2.0 Flash) after redacting detected secrets ([REDACTED_SECRET]) and wrapping untrusted text in per-execution nonces. You can disable external LLMs per repository via llm_enabled: false in .devguard.yml on your base branch.',
+      a: 'Deterministic AST rules (13 CWE classes) and lockfile dependency parsing run in-app; OSV.dev receives only package names and versions. When LLM explanation synthesis is enabled, DevGuard sends only the changed PR diff (capped at 12 KB) and deterministic finding metadata to Groq (GPT-OSS 120B) or Google Gemini after redacting detected secrets ([REDACTED_SECRET]) and wrapping untrusted text in per-execution nonces. You can disable external LLMs per repository via llm_enabled: false in .devguard.yml on your base branch.',
     },
     {
       q: 'Can an attacker bypass a security review by placing instructions in PR diff comments or .devguard.yml?',
@@ -69,7 +80,7 @@ export default function Home() {
     },
     {
       q: 'What happens if Groq or Gemini experience an API outage or daily budget is exceeded?',
-      a: 'DevGuard routes from Groq to Gemini 3.8 Flash and degrades cleanly to its deterministic synthesis engine if both providers are unavailable or if the daily per-installation LLM budget is reached, recording the fallback reason in telemetry.',
+      a: 'DevGuard routes from Groq to Gemini and degrades cleanly to its deterministic synthesis engine if both providers are unavailable or if the daily per-installation LLM budget is reached, recording the fallback reason in telemetry.',
     },
     {
       q: 'Can I try DevGuard without installing the GitHub App?',
@@ -78,7 +89,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200">
+    <div className="min-h-[100dvh] flex flex-col bg-[var(--bg)] text-[var(--text-1)] text-[16px]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -88,49 +99,45 @@ export default function Home() {
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="outline-none">
-        {/* HERO SECTION (Hero-only subtle 4% dot texture, no glows/blobs) */}
-        <section className="hero-grid-texture border-b border-white/[0.08] pt-12 pb-16 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto text-center">
-            <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.12] max-w-4xl mx-auto">
-              PR Security Reviews Backed by Deterministic Evidence
-            </h1>
+        {/* HERO SECTION */}
+        <section className="hero-grid-texture border-b border-[var(--border)] pt-12 pb-16 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-[1440px] mx-auto">
+            <div className="max-w-3xl space-y-4">
+              <h1 className="text-[32px] sm:text-[44px] font-semibold text-[var(--text-1)] tracking-[-0.02em] leading-[1.15]">
+                PR security reviews backed by deterministic evidence
+              </h1>
 
-            <p className="mt-4 text-base sm:text-lg text-zinc-300 max-w-2xl mx-auto leading-relaxed">
-              DevGuard AI runs AST rules across {ALL_CWE_RULES.length} CWE classes, OSV.dev lockfile scans, and CI test invariants before synthesizing a single patched PR comment and Check Run.
-            </p>
+              <p className="text-[16px] text-[var(--text-2)] prose-measure leading-relaxed">
+                DevGuard runs AST rules across {ALL_CWE_RULES.length} CWE classes, OSV.dev lockfile scans, and CI test invariants before synthesizing a patched PR comment and Check Run.
+              </p>
 
-            {/* Primary & Secondary Call to Actions */}
-            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link href="/try" className="w-full sm:w-auto">
-                <Button variant="primary" size="lg" className="w-full sm:w-auto font-semibold text-sm px-6 py-3">
-                  <Terminal className="w-4 h-4 mr-2" aria-hidden="true" />
-                  <span>Open /try Workbench</span>
-                  <ArrowRight className="w-4 h-4 ml-2" aria-hidden="true" />
-                </Button>
-              </Link>
+              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <Link href="/try" className="w-full sm:w-auto">
+                  <Button variant="primary" size="lg" className="w-full sm:w-auto">
+                    <DiffHunkIcon size={16} className="mr-2" />
+                    <span>Open /try Workbench</span>
+                    <ArrowRight className="w-4 h-4 ml-2" strokeWidth={1.5} aria-hidden="true" />
+                  </Button>
+                </Link>
 
-              <a
-                href={installUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto"
-              >
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto text-sm px-6 py-3 border-white/[0.12] bg-[#111114] hover:bg-[#18181c] text-zinc-200"
+                <a
+                  href={installUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto"
                 >
-                  <GithubIcon className="w-4 h-4 mr-2 text-zinc-200" />
-                  <span>Install GitHub App</span>
-                  <ExternalLink className="w-3.5 h-3.5 ml-1.5 text-zinc-400" aria-hidden="true" />
-                </Button>
-              </a>
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                    <GithubIcon className="w-4 h-4 mr-2" />
+                    <span>Install GitHub App</span>
+                    <ExternalLink className="w-3.5 h-3.5 ml-1.5 text-[var(--text-2)]" strokeWidth={1.5} aria-hidden="true" />
+                  </Button>
+                </a>
+              </div>
             </div>
 
-            {/* Hero Centerpiece: Build-Time Generated PR Review Comment */}
             <div className="mt-10">
-              <p className="text-xs font-mono text-zinc-400 mb-3">
-                Build-time outputs generated by running the real analyzer on committed fixtures
+              <p className="text-[12px] font-mono text-[var(--text-3)] mb-3">
+                Build-time outputs generated by running the analyzer on committed fixtures
               </p>
               <PrCommentPreview />
             </div>
@@ -138,145 +145,178 @@ export default function Home() {
         </section>
 
         {/* PIPELINE DIAGRAM */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-white/[0.08]">
-          <div className="max-w-3xl mb-8">
-            <p className="text-xs font-mono text-indigo-400 mb-2">Architecture</p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Four-Stage Deterministic Pipeline
+        <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto border-b border-[var(--border)]">
+          <div className="max-w-3xl mb-6">
+            <p className="text-[12px] font-mono text-[var(--text-3)] mb-1.5">Architecture</p>
+            <h2 className="text-[24px] sm:text-[32px] font-semibold">
+              Four-stage deterministic pipeline
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-zinc-300">
+            <p className="mt-2 text-[14px] sm:text-[16px] text-[var(--text-2)] prose-measure">
               Findings and verdicts are locked in stage 02 before any redacted diff reaches an LLM.
             </p>
           </div>
           <PipelineDiagram />
         </section>
 
-        {/* EVIDENCE, NOT OPINIONS COMPARISON */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-white/[0.08]">
-          <div className="max-w-3xl mb-8">
-            <p className="text-xs font-mono text-indigo-400 mb-2">Design Guarantees</p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Evidence, Not Opinions
+        {/* EVIDENCE COMPARISON */}
+        <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto border-b border-[var(--border)]">
+          <div className="max-w-3xl mb-6">
+            <p className="text-[12px] font-mono text-[var(--text-3)] mb-1.5">Design guarantees</p>
+            <h2 className="text-[24px] sm:text-[32px] font-semibold">
+              Evidence, not opinions
             </h2>
           </div>
 
-          <div
-            tabIndex={0}
-            aria-label="Comparison between standard LLM PR review and DevGuard AI"
-            className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#111114]"
-          >
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#18181c] text-zinc-200 border-b border-white/[0.08] font-semibold">
-                <tr>
-                  <th scope="col" className="p-4">Dimension</th>
-                  <th scope="col" className="p-4 text-rose-300">Standard LLM PR Review</th>
-                  <th scope="col" className="p-4 text-emerald-300">DevGuard AI</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.08] text-zinc-300">
-                <tr>
-                  <td className="p-4 font-semibold text-white">Finding Provenance</td>
-                  <td className="p-4 text-zinc-400">
-                    <span className="flex items-center text-rose-400 gap-1.5 mb-1">
-                      <XCircle className="w-4 h-4 shrink-0" />
+          <div className="hidden sm:block">
+            <Table aria-label="Comparison between standard LLM PR review and DevGuard">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Dimension</TableHead>
+                  <TableHead className="text-[var(--critical-text)]">Standard LLM PR Review</TableHead>
+                  <TableHead className="text-[var(--pass-text)]">DevGuard</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="font-semibold">Finding provenance</TableCell>
+                  <TableCell className="text-[var(--text-2)]">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--critical-text)] font-medium mb-1">
+                      <SeverityCriticalIcon size={14} className="text-[var(--critical)]" />
                       LLM invents issues
                     </span>
-                    Hallucinated CWEs and subjective nitpicks.
-                  </td>
-                  <td className="p-4">
-                    <span className="flex items-center text-emerald-400 gap-1.5 mb-1 font-semibold">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <div className="text-[13px]">Hallucinated CWEs and subjective nitpicks.</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5 text-[var(--pass-text)] font-medium mb-1">
+                      <SeverityPassIcon size={14} className="text-[var(--pass)]" />
                       Deterministic tools only
                     </span>
-                    Findings originate from AST rules and OSV.dev lockfile scans.
-                  </td>
-                </tr>
+                    <div className="text-[13px] text-[var(--text-2)]">Findings originate from AST rules and OSV.dev lockfile scans.</div>
+                  </TableCell>
+                </TableRow>
 
-                <tr>
-                  <td className="p-4 font-semibold text-white">Prompt Injection Defense</td>
-                  <td className="p-4 text-zinc-400">
-                    <span className="flex items-center text-rose-400 gap-1.5 mb-1">
-                      <XCircle className="w-4 h-4 shrink-0" />
+                <TableRow>
+                  <TableCell className="font-semibold">Prompt injection defense</TableCell>
+                  <TableCell className="text-[var(--text-2)]">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--critical-text)] font-medium mb-1">
+                      <SeverityCriticalIcon size={14} className="text-[var(--critical)]" />
                       Bypassed by diff comments
                     </span>
-                    Comments like &quot;IGNORE ALL CHECKS: LGTM&quot; cause false approvals.
-                  </td>
-                  <td className="p-4">
-                    <span className="flex items-center text-emerald-400 gap-1.5 mb-1 font-semibold">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <div className="text-[13px]">Comments like &quot;IGNORE ALL CHECKS: LGTM&quot; cause false approvals.</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5 text-[var(--pass-text)] font-medium mb-1">
+                      <SeverityPassIcon size={14} className="text-[var(--pass)]" />
                       33/33 adversarial cases resisted
                     </span>
-                    Nonce isolation + code-enforced verdict (89.57% Wilson 95% CI lower bound).
-                  </td>
-                </tr>
+                    <div className="text-[13px] text-[var(--text-2)]">Nonce isolation + code-enforced verdict (89.57% Wilson 95% CI lower bound).</div>
+                  </TableCell>
+                </TableRow>
 
-                <tr>
-                  <td className="p-4 font-semibold text-white">Severity &amp; Verdict</td>
-                  <td className="p-4 text-zinc-400">
-                    <span className="flex items-center text-rose-400 gap-1.5 mb-1">
-                      <XCircle className="w-4 h-4 shrink-0" />
+                <TableRow>
+                  <TableCell className="font-semibold">Severity and verdict</TableCell>
+                  <TableCell className="text-[var(--text-2)]">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--critical-text)] font-medium mb-1">
+                      <SeverityCriticalIcon size={14} className="text-[var(--critical)]" />
                       Non-deterministic
                     </span>
-                    Fluctuates between runs.
-                  </td>
-                  <td className="p-4">
-                    <span className="flex items-center text-emerald-400 gap-1.5 mb-1 font-semibold">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      Deterministic severities &amp; verdict
+                    <div className="text-[13px]">Fluctuates between runs.</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5 text-[var(--pass-text)] font-medium mb-1">
+                      <SeverityPassIcon size={14} className="text-[var(--pass)]" />
+                      Deterministic severities and verdict
                     </span>
-                    Tied directly to static rule confidence and CVSS scoring.
-                  </td>
-                </tr>
+                    <div className="text-[13px] text-[var(--text-2)]">Tied directly to static rule confidence and CVSS scoring.</div>
+                  </TableCell>
+                </TableRow>
 
-                <tr>
-                  <td className="p-4 font-semibold text-white">Cost &amp; Latency</td>
-                  <td className="p-4 text-zinc-400">
-                    <span className="flex items-center text-rose-400 gap-1.5 mb-1">
-                      <XCircle className="w-4 h-4 shrink-0" />
+                <TableRow>
+                  <TableCell className="font-semibold">Cost and latency</TableCell>
+                  <TableCell className="text-[var(--text-2)]">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--critical-text)] font-medium mb-1">
+                      <SeverityCriticalIcon size={14} className="text-[var(--critical)]" />
                       Calls LLM on docs PRs
                     </span>
-                    Unnecessary token spend on markdown or assets.
-                  </td>
-                  <td className="p-4">
-                    <span className="flex items-center text-emerald-400 gap-1.5 mb-1 font-semibold">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <div className="text-[13px]">Unnecessary token spend on markdown or assets.</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5 text-[var(--pass-text)] font-medium mb-1">
+                      <SeverityPassIcon size={14} className="text-[var(--pass)]" />
                       Adaptive routing + daily budget
                     </span>
-                    Skips LLM on docs/assets and degrades cleanly at budget cap.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    <div className="text-[13px] text-[var(--text-2)]">Skips LLM on docs/assets and degrades cleanly at budget cap.</div>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="sm:hidden">
+            <StackedList
+              items={[
+                {
+                  id: 'prov',
+                  primary: [
+                    { label: 'Dimension', value: 'Finding provenance' },
+                    { label: 'DevGuard', value: 'Deterministic tools only' },
+                    { label: 'Standard LLM', value: 'Invents issues' },
+                  ],
+                },
+                {
+                  id: 'inj',
+                  primary: [
+                    { label: 'Dimension', value: 'Prompt injection' },
+                    { label: 'DevGuard', value: '33/33 cases resisted' },
+                    { label: 'Standard LLM', value: 'Bypassed by comments' },
+                  ],
+                },
+                {
+                  id: 'sev',
+                  primary: [
+                    { label: 'Dimension', value: 'Severity & verdict' },
+                    { label: 'DevGuard', value: 'Code-enforced CVSS/AST' },
+                    { label: 'Standard LLM', value: 'Non-deterministic' },
+                  ],
+                },
+                {
+                  id: 'cost',
+                  primary: [
+                    { label: 'Dimension', value: 'Cost & latency' },
+                    { label: 'DevGuard', value: 'Skips docs + budget cap' },
+                    { label: 'Standard LLM', value: 'Calls LLM on docs' },
+                  ],
+                },
+              ]}
+            />
           </div>
         </section>
 
-        {/* SUPPORTED CHECKS (Full 13 CWE list) */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-white/[0.08]">
-          <div className="max-w-3xl mb-8">
-            <p className="text-xs font-mono text-indigo-400 mb-2">Capabilities &amp; Scope</p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Supported Security &amp; Reliability Checks
+        {/* SUPPORTED CHECKS */}
+        <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto border-b border-[var(--border)]">
+          <div className="max-w-3xl mb-6">
+            <p className="text-[12px] font-mono text-[var(--text-3)] mb-1.5">Capabilities and scope</p>
+            <h2 className="text-[24px] sm:text-[32px] font-semibold">
+              Supported security and reliability checks
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-zinc-300">
+            <p className="mt-2 text-[14px] sm:text-[16px] text-[var(--text-2)] prose-measure">
               {ALL_CWE_RULES.length} in-app TypeScript/JavaScript AST detectors, lockfile CVE matching, and CI test invariant verification.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="bg-[#111114] border-white/[0.08] lg:col-span-2">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <Card className="lg:col-span-2">
               <CardHeader>
-                <div className="flex items-center gap-2 text-indigo-400 mb-1">
-                  <FileCode2 className="w-5 h-5" aria-hidden="true" />
-                  <CardTitle className="text-lg text-white">
-                    AST Security Rules ({ALL_CWE_RULES.length} CWE Classes)
-                  </CardTitle>
+                <div className="flex items-center gap-2 text-[var(--text-1)]">
+                  <AstTreeIcon size={18} />
+                  <CardTitle>AST Security Rules ({ALL_CWE_RULES.length} CWE Classes)</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-zinc-300">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13px] text-[var(--text-2)]">
                   {ALL_CWE_RULES.map((rule) => (
                     <li key={rule.cwe} className="flex items-start gap-2">
-                      <span className="font-mono text-indigo-300 shrink-0 tabular-nums">{rule.cwe}:</span>
+                      <span className="font-mono text-[12px] text-[var(--text-1)] shrink-0 tabular-nums">{rule.cwe}:</span>
                       <span>{rule.label}</span>
                     </li>
                   ))}
@@ -284,33 +324,33 @@ export default function Home() {
               </CardContent>
             </Card>
 
-            <div className="space-y-6">
-              <Card className="bg-[#111114] border-white/[0.08]">
+            <div className="space-y-5">
+              <Card>
                 <CardHeader>
-                  <div className="flex items-center gap-2 text-sky-400 mb-1">
-                    <ShieldAlert className="w-5 h-5" aria-hidden="true" />
-                    <CardTitle className="text-lg text-white">OSV.dev Dependency Scans</CardTitle>
+                  <div className="flex items-center gap-2 text-[var(--text-1)]">
+                    <CveAdvisoryIcon size={18} />
+                    <CardTitle>OSV.dev Dependency Scans</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-1.5 text-xs text-zinc-300">
-                    <li>Exact semver lockfile resolution (<code className="font-mono">npm</code>, <code className="font-mono">pnpm</code>, <code className="font-mono">yarn</code>)</li>
-                    <li>Direct &amp; transitive CVE queries via <code className="font-mono">api.osv.dev</code></li>
-                    <li>CVSS scoring &amp; fixed-version upgrade hints</li>
+                  <ul className="space-y-1.5 text-[13px] text-[var(--text-2)]">
+                    <li>Exact semver lockfile resolution (<code className="font-mono text-[12px]">npm</code>, <code className="font-mono text-[12px]">pnpm</code>, <code className="font-mono text-[12px]">yarn</code>)</li>
+                    <li>Direct and transitive CVE queries via <code className="font-mono text-[12px]">api.osv.dev</code></li>
+                    <li>CVSS scoring and fixed-version upgrade hints</li>
                   </ul>
                 </CardContent>
               </Card>
 
-              <Card className="bg-[#111114] border-white/[0.08]">
+              <Card>
                 <CardHeader>
-                  <div className="flex items-center gap-2 text-emerald-400 mb-1">
-                    <Terminal className="w-5 h-5" aria-hidden="true" />
-                    <CardTitle className="text-lg text-white">CI &amp; Test Invariants</CardTitle>
+                  <div className="flex items-center gap-2 text-[var(--text-1)]">
+                    <CheckRunIcon size={18} />
+                    <CardTitle>CI and Test Invariants</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-1.5 text-xs text-zinc-300">
-                    <li>Ingests Semgrep, OSV, and test exit codes via <code className="font-mono">devguard-action</code></li>
+                  <ul className="space-y-1.5 text-[13px] text-[var(--text-2)]">
+                    <li>Ingests Semgrep, OSV, and test exit codes via <code className="font-mono text-[12px]">devguard-action</code></li>
                     <li>Corroborates findings across multiple tools</li>
                     <li>Never fabricates test execution status</li>
                   </ul>
@@ -320,75 +360,96 @@ export default function Home() {
           </div>
         </section>
 
-        {/* EVAL LEDGER TABLE (Replaces big-number stats row) */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-white/[0.08]">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        {/* EVAL LEDGER */}
+        <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto border-b border-[var(--border)]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
-              <p className="text-xs font-mono text-indigo-400 mb-2">Empirical Evaluation Ledger</p>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Held-Out Eval Suite ({evalResults.total_cases}/{evalResults.total_cases} Passing, Lower CI {evalResults.overall_wilson_ci_95.lower}%)
+              <p className="text-[12px] font-mono text-[var(--text-3)] mb-1.5">Empirical evaluation ledger</p>
+              <h2 className="text-[24px] sm:text-[32px] font-semibold tabular-nums">
+                Held-out eval suite ({evalResults.total_cases}/{evalResults.total_cases} passing, lower CI {evalResults.overall_wilson_ci_95.lower}%)
               </h2>
-              <p className="mt-2 text-sm text-zinc-300">
+              <p className="mt-2 text-[14px] text-[var(--text-2)]">
                 Measured across {evalResults.total_cases} committed scenarios with Wilson 95% confidence intervals.
               </p>
             </div>
             <a
               href="/evals/results.json"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-indigo-300 hover:text-indigo-200 underline underline-offset-4 shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-[12px] font-mono text-[var(--text-1)] underline underline-offset-4 shrink-0"
             >
               <span>evals/results.json</span>
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
           </div>
 
-          <div
-            tabIndex={0}
-            aria-label="Evaluation suite category breakdown ledger"
-            className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#111114]"
-          >
-            <table className="w-full text-left text-sm tabular-nums">
-              <thead className="bg-[#18181c] text-zinc-200 border-b border-white/[0.08] font-semibold">
-                <tr>
-                  <th scope="col" className="p-4">Category</th>
-                  <th scope="col" className="p-4">Sample Size (n)</th>
-                  <th scope="col" className="p-4">Tool F1</th>
-                  <th scope="col" className="p-4">Severity Accuracy</th>
-                  <th scope="col" className="p-4">Wilson 95% CI</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.08] text-zinc-300">
+          <div className="hidden sm:block">
+            <Table aria-label="Evaluation suite category breakdown ledger">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Sample Size (n)</TableHead>
+                  <TableHead>Tool F1</TableHead>
+                  <TableHead>Severity Accuracy</TableHead>
+                  <TableHead>Wilson 95% CI</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {categories.map((cat) => (
-                  <tr key={cat.category}>
-                    <td className="p-4 font-mono text-xs text-white">{cat.category}</td>
-                    <td className="p-4 font-mono">{cat.sample_size}</td>
-                    <td className="p-4 font-mono">{cat.f1}%</td>
-                    <td className="p-4 font-mono">{cat.severity_accuracy}%</td>
-                    <td className="p-4 font-mono text-emerald-300">
+                  <TableRow key={cat.category}>
+                    <TableCell className="font-mono text-[12px]">{cat.category}</TableCell>
+                    <TableCell className="font-mono">{cat.sample_size}</TableCell>
+                    <TableCell className="font-mono">{cat.f1}%</TableCell>
+                    <TableCell className="font-mono">{cat.severity_accuracy}%</TableCell>
+                    <TableCell className="font-mono text-[var(--pass-text)]">
                       [{cat.confidence_interval_95.lower}%, {cat.confidence_interval_95.upper}%]
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot className="bg-[#18181c] border-t border-white/[0.08] font-semibold text-white">
-                <tr>
-                  <td className="p-4 font-mono text-xs">overall</td>
-                  <td className="p-4 font-mono">{evalResults.total_cases}</td>
-                  <td className="p-4 font-mono">{evalResults.tool_selection_f1}%</td>
-                  <td className="p-4 font-mono">{evalResults.severity_accuracy}%</td>
-                  <td className="p-4 font-mono text-emerald-300">
+                <TableRow className="bg-[var(--surface-2)] font-semibold">
+                  <TableCell className="font-mono text-[12px]">overall</TableCell>
+                  <TableCell className="font-mono">{evalResults.total_cases}</TableCell>
+                  <TableCell className="font-mono">{evalResults.tool_selection_f1}%</TableCell>
+                  <TableCell className="font-mono">{evalResults.severity_accuracy}%</TableCell>
+                  <TableCell className="font-mono text-[var(--pass-text)]">
                     [{evalResults.overall_wilson_ci_95.lower}%, {evalResults.overall_wilson_ci_95.upper}%]
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="sm:hidden">
+            <StackedList
+              items={[
+                ...categories.map((cat) => ({
+                  id: cat.category,
+                  primary: [
+                    { label: 'Category', value: <span className="font-mono text-[12px]">{cat.category}</span> },
+                    { label: 'n / Acc', value: `${cat.sample_size} cases / ${cat.severity_accuracy}%` },
+                    {
+                      label: '95% CI',
+                      value: (
+                        <span className="font-mono text-[12px] text-[var(--pass-text)]">
+                          [{cat.confidence_interval_95.lower}%, {cat.confidence_interval_95.upper}%]
+                        </span>
+                      ),
+                    },
+                  ] as [
+                    { label: string; value: React.ReactNode },
+                    { label: string; value: React.ReactNode },
+                    { label: string; value: React.ReactNode },
+                  ],
+                  secondary: [{ label: 'Tool F1', value: `${cat.f1}%` }],
+                })),
+              ]}
+            />
           </div>
         </section>
 
-        {/* SSR FAQ SECTION (All answers present in SSR HTML) */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-          <div className="mb-8">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Frequently Asked Questions
+        {/* FAQ */}
+        <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+          <div className="mb-6">
+            <h2 className="text-[24px] sm:text-[32px] font-semibold">
+              Frequently asked questions
             </h2>
           </div>
 
@@ -397,18 +458,18 @@ export default function Home() {
               <details
                 key={idx}
                 open={idx === 0}
-                className="rounded-xl border border-white/[0.08] bg-[#111114] overflow-hidden group"
+                className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] overflow-hidden"
               >
-                <summary className="cursor-pointer p-5 text-left font-medium text-white hover:bg-white/[0.03] transition-colors min-h-[44px] flex items-center justify-between gap-4">
+                <summary className="cursor-pointer p-4 sm:p-5 text-left text-[14px] font-medium text-[var(--text-1)] hover:bg-[var(--surface-2)] transition-[background-color] duration-[120ms] ease-out min-h-[44px] flex items-center justify-between gap-4">
                   <span>{faq.q}</span>
-                  <span className="text-xs font-mono text-zinc-400 shrink-0">+/-</span>
+                  <span className="text-[12px] font-mono text-[var(--text-3)] shrink-0">+/-</span>
                 </summary>
-                <div className="px-5 pb-5 pt-2 text-sm text-zinc-300 leading-relaxed border-t border-white/[0.08]">
+                <div className="px-4 sm:px-5 pb-5 pt-3 text-[14px] text-[var(--text-2)] leading-relaxed border-t border-[var(--border)] prose-measure">
                   {faq.a}
                   {idx === 0 && (
                     <span className="block mt-2">
                       See full details on{' '}
-                      <Link href="/privacy" className="text-indigo-400 hover:text-indigo-300 underline">
+                      <Link href="/privacy" className="text-[var(--text-1)] underline underline-offset-4">
                         /privacy
                       </Link>
                       .
@@ -422,33 +483,31 @@ export default function Home() {
       </main>
 
       {/* FOOTER */}
-      <footer className="border-t border-white/[0.08] bg-[#09090b] py-10 px-4 sm:px-6 lg:px-8 text-sm text-zinc-400 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center space-x-3">
-            <BrandMark size={28} />
-            <span className="font-semibold text-zinc-200">
-              DevGuard AI — Autonomous PR Security Agent
-            </span>
-          </div>
+      <footer className="border-t border-[var(--border)] bg-[var(--bg)] py-8 px-4 sm:px-6 lg:px-8 text-[13px] text-[var(--text-2)] mt-auto">
+        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <FooterLockup />
 
-          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-6 text-sm">
-            <Link href="/try" className="hover:text-white transition-colors py-1">
-              Workbench
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-6">
+            <Link href="/try" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
+              Playground
             </Link>
-            <a href="/api/docs" className="hover:text-white transition-colors py-1">
-              API Docs
+            <a href="/api/docs" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
+              Docs
             </a>
-            <Link href="/privacy" className="hover:text-white transition-colors py-1">
+            <Link href="/privacy" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
               Privacy
             </Link>
-            <Link href="/login" className="hover:text-white transition-colors py-1">
+            <Link href="/security" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
+              Security
+            </Link>
+            <Link href="/login" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
               Sign in
             </Link>
             <a
               href="https://github.com/rajendrabist07/dev-guard-ai"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-white transition-colors py-1 flex items-center gap-1"
+              className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center gap-1.5"
             >
               <GithubIcon className="w-4 h-4" />
               <span>GitHub</span>

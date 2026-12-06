@@ -15,8 +15,8 @@ describe('Phase 7 Frontend Design System & Accessibility Primitives', () => {
       const btn = Button as unknown as { render: (props: unknown, ref: unknown) => { props: { className: string } } };
       const rendered = btn.render(el.props, null);
       expect(rendered.props.className).toContain('min-h-[44px]');
-      expect(rendered.props.className).toContain('focus-visible:ring-2');
-      expect(rendered.props.className).toContain('focus-visible:ring-indigo-400');
+      expect(rendered.props.className).toContain('focus-visible:outline-2');
+      expect(rendered.props.className).toContain('focus-visible:outline-[var(--text-1)]');
     });
 
     it('sets aria-busy and disabled when in loading state', () => {
@@ -31,16 +31,16 @@ describe('Phase 7 Frontend Design System & Accessibility Primitives', () => {
   describe('SeverityBadge Standards', () => {
     it('renders correct accessible text and high-contrast color scheme for critical', () => {
       const element = SeverityBadge({ severity: 'critical' });
-      expect(element.props.className).toContain('text-rose-300');
-      expect(element.props.className).toContain('border-rose-500/40');
+      expect(element.props.className).toContain('text-[var(--critical-text)]');
+      expect(element.props.className).toContain('border-[var(--critical-border)]');
     });
 
     it('renders warning and info badges with appropriate contrast tokens', () => {
       const warningEl = SeverityBadge({ severity: 'warning' });
-      expect(warningEl.props.className).toContain('text-amber-300');
+      expect(warningEl.props.className).toContain('text-[var(--warning-text)]');
 
       const infoEl = SeverityBadge({ severity: 'info' });
-      expect(infoEl.props.className).toContain('text-sky-300');
+      expect(infoEl.props.className).toContain('text-[var(--info-text)]');
     });
   });
 

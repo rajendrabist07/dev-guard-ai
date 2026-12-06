@@ -27,44 +27,48 @@ export function CodeBlock({
   const lines = code.trim().split('\n');
 
   return (
-    <div className={`rounded-xl border border-white/[0.08] bg-[#09090b] overflow-hidden ${className}`}>
-      {filename && (
-        <div className="px-4 py-2 border-b border-white/[0.08] bg-[#111114] flex items-center justify-between text-xs font-mono text-zinc-300">
-          <span className="font-semibold truncate">{filename}</span>
-          <span className="text-[11px] text-zinc-500 uppercase shrink-0 ml-2">{language}</span>
+    <div className={`rounded-[2px] border border-[var(--border)] bg-[var(--bg)] overflow-hidden ${className}`}>
+      <div className="px-3 py-1.5 border-b border-[var(--border)] bg-[var(--surface-2)] flex items-center justify-between gap-2 text-[12px] font-mono text-[var(--text-2)]">
+        <span className="font-medium truncate">{filename || language}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          {filename && <span className="text-[12px] text-[var(--text-3)] uppercase">{language}</span>}
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label={copied ? 'Code copied' : 'Copy code to clipboard'}
+            className="min-h-[44px] min-w-[44px] -my-1.5 -mr-1.5 inline-flex items-center justify-center rounded-[4px] text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--surface-3)] transition-[background-color,color] duration-[120ms] ease-out"
+          >
+            {copied ? (
+              <Check className="w-4 h-4 text-[var(--pass)]" strokeWidth={1.5} />
+            ) : (
+              <Copy className="w-4 h-4" strokeWidth={1.5} />
+            )}
+          </button>
         </div>
-      )}
-      <div className="relative group">
-        <button
-          onClick={handleCopy}
-          aria-label={copied ? 'Code copied' : 'Copy code to clipboard'}
-          className="min-h-[44px] min-w-[44px] absolute top-2 right-2 p-2 rounded-lg bg-[#18181c] border border-white/[0.08] hover:bg-[#202026] text-zinc-300 hover:text-zinc-100 opacity-85 group-hover:opacity-100 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 flex items-center justify-center"
-        >
-          {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-        </button>
-        <pre
-          tabIndex={0}
-          className="p-4 overflow-x-auto text-xs font-mono leading-relaxed text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-        >
-          <code>
-            {lines.map((line, idx) => {
-              const lineNum = idx + 1;
-              const isHighlighted = highlightLines.includes(lineNum);
-              return (
-                <div
-                  key={idx}
-                  className={`flex ${isHighlighted ? 'bg-rose-500/15 -mx-4 px-4 border-l-2 border-rose-500' : ''}`}
-                >
-                  <span className="select-none text-zinc-600 w-8 inline-block text-right pr-4 shrink-0 font-mono text-[11px] tabular-nums">
-                    {lineNum}
-                  </span>
-                  <span className="flex-1 whitespace-pre">{line}</span>
-                </div>
-              );
-            })}
-          </code>
-        </pre>
       </div>
+
+      <pre
+        tabIndex={0}
+        className="p-0 overflow-x-auto text-[12px] font-mono leading-[1.6] text-[var(--text-1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-1)]"
+      >
+        <code className="block min-w-max py-2">
+          {lines.map((line, idx) => {
+            const lineNum = idx + 1;
+            const isHighlighted = highlightLines.includes(lineNum);
+            return (
+              <div
+                key={idx}
+                className={`flex ${isHighlighted ? 'bg-[var(--critical-bg)] border-l-2 border-[var(--critical)]' : ''}`}
+              >
+                <span className="sticky left-0 z-10 select-none bg-[var(--bg)] text-[var(--text-3)] w-11 inline-block text-right pr-3 pl-2 shrink-0 font-mono text-[12px] tabular-nums border-r border-[var(--border)]">
+                  {lineNum}
+                </span>
+                <span className="px-3 whitespace-pre">{line || ' '}</span>
+              </div>
+            );
+          })}
+        </code>
+      </pre>
     </div>
   );
 }

@@ -12,58 +12,52 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
-      children,
+      className = '',
       variant = 'primary',
       size = 'md',
       isLoading = false,
       leftIcon,
       rightIcon,
-      className = '',
       disabled,
+      children,
       ...props
     },
     ref
   ) => {
-    const sizeClasses = {
-      sm: 'min-h-[44px] px-3.5 py-2 text-xs',
-      md: 'min-h-[44px] px-4 py-2.5 text-sm',
-      lg: 'min-h-[48px] px-6 py-3 text-base',
+    const baseStyles =
+      'inline-flex items-center justify-center rounded-[4px] font-sans font-medium transition-[background-color,border-color,color] duration-[120ms] ease-out select-none whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-1)] disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none';
+
+    const sizeStyles = {
+      sm: 'min-h-[44px] px-3 py-2 text-[13px]',
+      md: 'min-h-[44px] px-4 py-2 text-[14px]',
+      lg: 'min-h-[48px] px-5 py-2.5 text-[14px]',
     };
 
-    const variantClasses = {
+    const variantStyles = {
       primary:
-        'bg-indigo-500 text-white font-semibold hover:bg-indigo-400 active:bg-indigo-600 border border-indigo-400/30',
+        'bg-[var(--text-1)] text-[var(--text-inverse)] border border-[var(--text-1)] hover:opacity-90 active:opacity-80',
       secondary:
-        'bg-[#18181c] text-zinc-100 font-semibold hover:bg-[#202026] active:bg-[#111114] border border-white/[0.12] hover:border-white/[0.20]',
+        'bg-[var(--surface-2)] text-[var(--text-1)] border border-[var(--border-strong)] hover:bg-[var(--surface-3)]',
       outline:
-        'bg-transparent text-zinc-200 font-medium border border-white/[0.12] hover:bg-white/[0.06] hover:border-white/[0.20] active:bg-white/[0.08]',
+        'bg-transparent text-[var(--text-1)] border border-[var(--border-strong)] hover:bg-[var(--surface-2)]',
       ghost:
-        'bg-transparent text-zinc-300 font-medium hover:text-white hover:bg-white/[0.06] active:bg-white/[0.08]',
+        'bg-transparent text-[var(--text-2)] border border-transparent hover:text-[var(--text-1)] hover:bg-[var(--surface-2)]',
       danger:
-        'bg-rose-500/15 text-rose-300 font-semibold border border-rose-500/30 hover:bg-rose-500/25 active:bg-rose-500/30',
+        'bg-[var(--critical-bg)] text-[var(--critical-text)] border border-[var(--critical-border)] hover:opacity-90',
     };
 
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        aria-busy={isLoading}
-        className={`inline-flex items-center justify-center rounded-lg font-sans transition-colors duration-150 select-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${sizeClasses[size]} ${variantClasses[variant]} ${className}`}
+        aria-busy={isLoading ? true : undefined}
+        className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
         {...props}
       >
-        {isLoading ? (
-          <Loader2 className="w-4 h-4 mr-2 animate-spin text-current shrink-0" aria-hidden="true" />
-        ) : leftIcon ? (
-          <span className="mr-2 inline-flex items-center shrink-0" aria-hidden="true">
-            {leftIcon}
-          </span>
-        ) : null}
+        {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin shrink-0" strokeWidth={1.5} aria-hidden="true" />}
+        {!isLoading && leftIcon && <span className="mr-2 shrink-0 flex items-center">{leftIcon}</span>}
         <span>{children}</span>
-        {!isLoading && rightIcon ? (
-          <span className="ml-2 inline-flex items-center shrink-0" aria-hidden="true">
-            {rightIcon}
-          </span>
-        ) : null}
+        {!isLoading && rightIcon && <span className="ml-2 shrink-0 flex items-center">{rightIcon}</span>}
       </button>
     );
   }

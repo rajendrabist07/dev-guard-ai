@@ -1,36 +1,38 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
+import { Button } from '@/components/ui/Button';
 
 export const metadata: Metadata = {
   title: 'Security disclosure',
-  description: 'How to report a security vulnerability in DevGuard AI.',
+  description: 'How to report a security vulnerability in DevGuard.',
   alternates: { canonical: '/security' },
-  openGraph: { title: 'Security disclosure', description: 'How to report a security vulnerability in DevGuard AI.' },
-  twitter: { title: 'Security disclosure', description: 'How to report a security vulnerability in DevGuard AI.' },
+  openGraph: { title: 'Security disclosure', description: 'How to report a security vulnerability in DevGuard.' },
+  twitter: { title: 'Security disclosure', description: 'How to report a security vulnerability in DevGuard.' },
 };
 
 export default function SecurityPage() {
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100">
+    <div className="min-h-[100dvh] flex flex-col bg-[var(--bg)] text-[var(--text-1)] text-[16px]">
       <Navbar />
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-12 outline-none sm:px-6">
-        <h1 className="text-3xl font-semibold tracking-tight">Report a security issue</h1>
-        <p className="mt-4 text-sm leading-6 text-zinc-300">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-12 outline-none sm:px-6 space-y-6">
+        <h1 className="text-[28px] sm:text-[32px] font-semibold">Report a security issue</h1>
+        <p className="text-[16px] leading-relaxed text-[var(--text-2)] prose-measure">
           Please report vulnerabilities privately through GitHub Security Advisories. Include the affected
           component, steps to reproduce, and any practical impact. Do not include live credentials or
           customer code in a public issue.
         </p>
-        <a
-          className="mt-6 inline-flex min-h-11 items-center rounded border border-white/20 px-4 text-sm font-medium text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          href="https://github.com/rajendrabist07/dev-guard-ai/security/advisories/new"
-          rel="noreferrer"
-          target="_blank"
-        >
-          Open a private security advisory
-        </a>
-        <p className="mt-8 text-sm text-zinc-400">
-          See the <Link className="underline underline-offset-4" href="/privacy">privacy and data handling page</Link> for details about code processing.
+        <div>
+          <a
+            href="https://github.com/rajendrabist07/dev-guard-ai/security/advisories/new"
+            rel="noreferrer"
+            target="_blank"
+          >
+            <Button variant="primary">Open a private security advisory</Button>
+          </a>
+        </div>
+        <p className="text-[14px] text-[var(--text-2)]">
+          See the <Link className="text-[var(--text-1)] underline underline-offset-4" href="/privacy">privacy and data handling page</Link> for details about code processing.
         </p>
       </main>
     </div>

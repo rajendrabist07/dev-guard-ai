@@ -2,27 +2,46 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import Navbar from '@/components/Navbar';
+import { AppShell } from '@/components/AppShell';
 import ReviewDetailModal from '@/components/ReviewDetailModal';
 import { DashboardData, DashboardStats, DisplayReviewRun, Finding } from '@/lib/db/types';
 import { NEXT_PUBLIC_GITHUB_APP_INSTALL_URL, getGitHubAppInstallUrl } from '@/lib/github/config';
 import AnalyticsSection from '@/components/AnalyticsSection';
 import BadgeGeneratorSection from '@/components/BadgeGeneratorSection';
-import { Button } from '@/components/ui/Button';
-import { Stepper, StepItem } from '@/components/ui/Stepper';
 import {
-  ShieldAlert,
-  GitPullRequest,
-  CheckCircle2,
-  Cpu,
+  Button,
+  IconButton,
+  Input,
+  Select,
+  Badge,
+  Stepper,
+  StepItem,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  StackedList,
+} from '@/components/ui';
+import {
+  DiffHunkIcon,
+  RepoIcon,
+  AstTreeIcon,
+  CveAdvisoryIcon,
+  CheckRunIcon,
+} from '@/components/icons/SecurityIcons';
+import {
+  SeverityWarningIcon,
+  SeverityPassIcon,
+} from '@/components/icons/SeverityIcons';
+import {
   Search,
   ExternalLink,
   Plus,
   RefreshCw,
   ChevronRight,
-  Clock,
-  Terminal,
-  AlertTriangle,
+  GitPullRequest,
 } from 'lucide-react';
 import GithubIcon from '@/components/icons/GithubIcon';
 
@@ -50,11 +69,9 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
-  // Selected run for modal preview
   const [selectedRun, setSelectedRun] = useState<DisplayReviewRun | null>(null);
   const [selectedFindings, setSelectedFindings] = useState<Finding[]>([]);
 
-  // Search & Filter & Pagination
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'failed' | 'running' | 'queued'>('all');
   const [repoFilter, setRepoFilter] = useState<string>('all');
@@ -119,7 +136,6 @@ export default function DashboardPage() {
     }
   };
 
-  // Filtered runs
   const filteredRuns = useMemo(() => {
     return reviewRuns.filter((run) => {
       const matchesSearch =
@@ -134,14 +150,12 @@ export default function DashboardPage() {
     });
   }, [reviewRuns, searchTerm, statusFilter, repoFilter]);
 
-  // Pagination calculation
   const totalPages = Math.ceil(filteredRuns.length / pageSize) || 1;
   const paginatedRuns = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredRuns.slice(start, start + pageSize);
   }, [filteredRuns, currentPage, pageSize]);
 
-  // Onboarding steps: keep active step strictly truthful
   const installationCount = dashboardData?.syncStatus?.installationCount ?? 0;
   const hasInstalled = repos.length > 0;
   const hasInstallation = hasInstalled || installationCount > 0;
@@ -184,74 +198,76 @@ export default function DashboardPage() {
   const installUrl = dashboardData?.installUrl || NEXT_PUBLIC_GITHUB_APP_INSTALL_URL || getGitHubAppInstallUrl();
   const syncStatus = dashboardData?.syncStatus;
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200">
-      <Navbar />
+  const renderRunStatusBadge = (status: string) => {
+    if (status === 'completed') return <Badge variant="success">completed</Badge>;
+    if (status === 'running') return <Badge variant="info">running</Badge>;
+    if (status === 'failed' || status === 'timed_out') return <Badge variant="danger">{status}</Badge>;
+    return <Badge variant="warning">{status}</Badge>;
+  };
 
-      <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 outline-none">
+  return (
+    <AppShell maxWidth="1600">
+      <div className="space-y-8">
         {/* Top Header Banner */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-[#111114] border border-white/[0.08] p-6 rounded-2xl">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-[var(--surface-1)] border border-[var(--border)] p-5 rounded-[6px]">
           <div className="space-y-1 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
-              DevGuard AI Security Dashboard
+            <h1 className="text-[20px] sm:text-[24px] font-semibold text-[var(--text-1)]">
+              Security Dashboard
             </h1>
-            <p className="text-sm text-zinc-400">
-              Autonomous PR security reviews verified by AST rules, OSV.dev dependency scans, and test invariants.
+            <p className="text-[14px] text-[var(--text-2)]">
+              Pull request reviews verified by AST rules, OSV.dev dependency scans, and test invariants.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               variant="secondary"
+              size="sm"
               onClick={handleManualSync}
               disabled={syncing || loading}
               isLoading={syncing}
-              className="text-xs sm:text-sm"
+              leftIcon={<RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} strokeWidth={1.5} />}
             >
-              <RefreshCw className={`w-4 h-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
-              <span>Sync GitHub Repos</span>
+              Sync GitHub Repos
             </Button>
 
-            <Button
+            <IconButton
+              label="Refresh Dashboard Data"
               variant="outline"
               onClick={() => loadData(true)}
               disabled={loading || syncing}
-              className="p-2.5 min-h-[44px] min-w-[44px]"
-              aria-label="Refresh Dashboard Data"
-              title="Refresh Data"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </Button>
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+            </IconButton>
 
             <Link href="/try" className="inline-flex">
-              <Button variant="primary" className="font-semibold">
-                <Terminal className="w-4 h-4 mr-2" />
-                <span>Try Agent Live</span>
+              <Button variant="primary" size="sm" leftIcon={<DiffHunkIcon size={16} />}>
+                Open /try
               </Button>
             </Link>
           </div>
         </div>
 
-        {/* First-Run Onboarding Checklist (when 0 repos or 0 runs) */}
+        {/* Onboarding Checklist */}
         {(!hasInstalled || !hasRuns) && (
-          <div className="p-6 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+          <div className="p-5 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-zinc-100">
-                  Quick Setup &amp; Onboarding
+                <h2 className="text-[16px] font-semibold text-[var(--text-1)]">
+                  Setup and onboarding
                 </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Follow these 4 steps to activate autonomous security reviews on your pull requests.
+                <p className="text-[13px] text-[var(--text-2)] mt-0.5">
+                  Complete these 4 steps to activate automated reviews on pull requests.
                 </p>
               </div>
               <a
                 href={installUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] px-3 rounded-xl border border-white/[0.12] bg-[#18181c] hover:bg-[#202026] text-xs font-semibold text-indigo-300 hover:text-indigo-200 transition-colors shrink-0 self-start sm:self-auto"
+                className="inline-flex items-center min-h-[44px] px-3 rounded-[4px] border border-[var(--border-strong)] bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-[13px] font-medium text-[var(--text-1)] shrink-0 self-start sm:self-auto"
               >
                 <span>Install GitHub App</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+                <ExternalLink className="w-3.5 h-3.5 ml-1.5" strokeWidth={1.5} />
               </a>
             </div>
 
@@ -261,206 +277,201 @@ export default function DashboardPage() {
 
         {/* Overview Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-2">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+          <div className="p-5 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-2">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium">
               <span>Connected Repos</span>
-              <GithubIcon className="w-4 h-4 text-zinc-400" />
+              <RepoIcon size={16} className="text-[var(--text-3)]" />
             </div>
             {loading ? (
-              <div className="h-8 w-16 bg-[#18181c] animate-pulse rounded-lg my-1" />
+              <div className="h-8 w-16 bg-[var(--surface-2)] animate-pulse rounded-[4px] my-1" />
             ) : (
-              <div className="text-2xl font-bold text-zinc-100 tabular-nums">{stats.connectedRepos}</div>
+              <div className="text-[24px] font-semibold text-[var(--text-1)] tabular-nums">{stats.connectedRepos}</div>
             )}
-            <div className="text-xs font-mono flex items-center gap-1.5">
+            <div className="text-[12px] font-mono flex items-center gap-1.5">
               {stats.connectedRepos > 0 ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span className="text-emerald-400">Installed &amp; Monitored</span>
+                  <SeverityPassIcon size={14} className="text-[var(--pass)]" />
+                  <span className="text-[var(--pass-text)]">Installed &amp; monitored</span>
                 </>
               ) : (
-                <span className="text-zinc-500">No repositories yet</span>
+                <span className="text-[var(--text-3)]">No repositories yet</span>
               )}
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-2">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+          <div className="p-5 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-2">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium">
               <span>PR Review Runs</span>
-              <GitPullRequest className="w-4 h-4 text-indigo-400" />
+              <CheckRunIcon size={16} className="text-[var(--text-3)]" />
             </div>
             {loading ? (
-              <div className="h-8 w-16 bg-[#18181c] animate-pulse rounded-lg my-1" />
+              <div className="h-8 w-16 bg-[var(--surface-2)] animate-pulse rounded-[4px] my-1" />
             ) : (
-              <div className="text-2xl font-bold text-zinc-100 tabular-nums">{stats.reviewRuns}</div>
+              <div className="text-[24px] font-semibold text-[var(--text-1)] tabular-nums">{stats.reviewRuns}</div>
             )}
-            <div className="text-xs text-zinc-400 font-mono">Total PRs processed</div>
+            <div className="text-[12px] text-[var(--text-3)] font-mono">Total PRs processed</div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-2">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+          <div className="p-5 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-2">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium">
               <span>Tools Executed</span>
-              <Cpu className="w-4 h-4 text-sky-400" />
+              <AstTreeIcon size={16} className="text-[var(--text-3)]" />
             </div>
             {loading ? (
-              <div className="h-8 w-16 bg-[#18181c] animate-pulse rounded-lg my-1" />
+              <div className="h-8 w-16 bg-[var(--surface-2)] animate-pulse rounded-[4px] my-1" />
             ) : (
-              <div className="text-2xl font-bold text-zinc-100 tabular-nums">{stats.toolsExecuted}</div>
+              <div className="text-[24px] font-semibold text-[var(--text-1)] tabular-nums">{stats.toolsExecuted}</div>
             )}
-            <div className="text-xs text-zinc-400 font-mono">AST rules &amp; CVE scans</div>
+            <div className="text-[12px] text-[var(--text-3)] font-mono">AST rules &amp; CVE scans</div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-2">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+          <div className="p-5 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-2">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium">
               <span>Security Findings</span>
-              <ShieldAlert className="w-4 h-4 text-rose-400" />
+              <CveAdvisoryIcon size={16} className="text-[var(--critical)]" />
             </div>
             {loading ? (
-              <div className="h-8 w-16 bg-[#18181c] animate-pulse rounded-lg my-1" />
+              <div className="h-8 w-16 bg-[var(--surface-2)] animate-pulse rounded-[4px] my-1" />
             ) : (
-              <div className="text-2xl font-bold text-zinc-100 tabular-nums">{stats.securityFindings}</div>
+              <div className="text-[24px] font-semibold text-[var(--text-1)] tabular-nums">{stats.securityFindings}</div>
             )}
-            <div className="text-xs text-rose-400 font-mono">Verified advisories</div>
+            <div className="text-[12px] text-[var(--critical-text)] font-mono">Verified advisories</div>
           </div>
         </div>
 
         {/* Cost & Latency & Cache Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium gap-2">
+          <div className="p-4 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-1.5">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium gap-2">
               <span>Avg Cost / Review</span>
               {stats.adaptiveRoutingCostSavingsPercentage !== null && stats.adaptiveRoutingCostSavingsPercentage > 0 && (
-                <span className="text-emerald-400 font-mono text-xs font-semibold tabular-nums">
+                <span className="text-[var(--pass-text)] font-mono text-[12px] font-medium tabular-nums">
                   {stats.adaptiveRoutingCostSavingsPercentage}% savings
                 </span>
               )}
             </div>
             {stats.avgCostPerReviewUsd !== null && stats.avgCostPerReviewUsd !== undefined ? (
-              <div className="text-xl font-bold text-zinc-100 font-mono tabular-nums flex items-baseline gap-2">
+              <div className="text-[20px] font-semibold text-[var(--text-1)] font-mono tabular-nums flex items-baseline gap-2">
                 <span>${stats.avgCostPerReviewUsd.toFixed(6)}</span>
                 {stats.baselineCostWithoutRoutingUsd !== null && (
-                  <span className="text-xs text-zinc-500 line-through font-normal">
+                  <span className="text-[12px] text-[var(--text-3)] line-through font-normal">
                     ${stats.baselineCostWithoutRoutingUsd.toFixed(6)}
                   </span>
                 )}
               </div>
             ) : (
-              <div className="text-sm font-medium text-zinc-400 font-mono py-0.5">
+              <div className="text-[14px] font-medium text-[var(--text-3)] font-mono py-0.5">
                 No data yet
               </div>
             )}
-            <div className="text-xs text-zinc-400">
+            <div className="text-[12px] text-[var(--text-3)]">
               {stats.avgCostPerReviewUsd !== null
-                ? 'Adaptive complexity routing (Llama 70B -> Flash -> Fast)'
+                ? 'Adaptive complexity routing'
                 : 'Awaiting PR reviews to record actual token cost.'}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+          <div className="p-4 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-1.5">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium">
               <span>Pipeline Latency (p50 / p95)</span>
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
             </div>
             {stats.p50LatencySeconds !== null && stats.p95LatencySeconds !== null ? (
-              <div className="text-xl font-bold text-zinc-100 font-mono tabular-nums">
-                {stats.p50LatencySeconds}s <span className="text-zinc-500 text-sm font-normal">/</span> {stats.p95LatencySeconds}s
+              <div className="text-[20px] font-semibold text-[var(--text-1)] font-mono tabular-nums">
+                {stats.p50LatencySeconds}s <span className="text-[var(--text-3)] text-[14px] font-normal">/</span> {stats.p95LatencySeconds}s
               </div>
             ) : (
-              <div className="text-sm font-medium text-zinc-400 font-mono py-0.5">
+              <div className="text-[14px] font-medium text-[var(--text-3)] font-mono py-0.5">
                 No data yet
               </div>
             )}
-            <div className="text-xs text-zinc-400">
+            <div className="text-[12px] text-[var(--text-3)]">
               {stats.p50LatencySeconds !== null
                 ? 'End-to-end diagnostic runtime'
                 : 'Awaiting completed reviews to compute latency percentiles.'}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+          <div className="p-4 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-1.5">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-medium">
               <span>OSV.dev Cache Hit Rate</span>
-              <span className="text-sky-400 font-mono text-xs">Upstash Redis</span>
+              <span className="text-[var(--info-text)] font-mono text-[12px]">Upstash Redis</span>
             </div>
-            <div className="text-xl font-bold text-zinc-100 font-mono tabular-nums">
+            <div className="text-[20px] font-semibold text-[var(--text-1)] font-mono tabular-nums">
               {stats.osvCacheHitRatePercentage ?? 0}%
             </div>
-            <div className="text-xs text-zinc-400">24-hour TTL manifest deduplication</div>
+            <div className="text-[12px] text-[var(--text-3)]">24-hour TTL manifest deduplication</div>
           </div>
         </div>
 
         {syncNotice && (
-          <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-sm text-indigo-200">
+          <div className="rounded-[4px] border border-[var(--pass-border)] bg-[var(--pass-bg)] px-4 py-3 text-[13px] text-[var(--pass-text)]">
             {syncNotice}
           </div>
         )}
 
         {loadError && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div role="alert" className="rounded-[4px] border border-[var(--critical-border)] bg-[var(--critical-bg)] px-4 py-3 text-[13px] text-[var(--critical-text)]">
             {loadError}
           </div>
         )}
 
-        {/* Visual Intelligence: Findings Analytics & Trends */}
         <AnalyticsSection analytics={analytics} loading={loading} />
 
-        {/* Monitored Repositories Section */}
+        {/* Monitored Repositories */}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">Monitored Repositories</h2>
+            <h2 className="text-[18px] font-semibold text-[var(--text-1)]">Monitored repositories</h2>
             <a
               href={installUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-semibold inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 transition-colors min-h-[44px] sm:min-h-0 py-1"
+              className="text-[13px] font-medium inline-flex items-center gap-1.5 text-[var(--text-1)] underline underline-offset-4 min-h-[44px] sm:min-h-0 py-1"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Install GitHub App on New Repo</span>
             </a>
           </div>
 
           {loading ? (
-            <div className="rounded-2xl bg-[#111114] border border-white/[0.08] p-8 text-center text-sm text-zinc-400 space-y-3">
-              <div className="w-7 h-7 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin mx-auto" />
-              <div>Fetching connected repositories...</div>
+            <div className="rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] p-8 text-center text-[13px] text-[var(--text-2)]">
+              Fetching connected repositories...
             </div>
           ) : repos.length === 0 ? (
-            <div className="rounded-2xl bg-[#111114] border border-white/[0.08] p-6 sm:p-8 text-center text-sm text-zinc-400 space-y-4">
-              <GithubIcon className="w-10 h-10 text-zinc-600 mx-auto" />
+            <div className="rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] p-6 sm:p-8 text-center text-[13px] text-[var(--text-2)] space-y-4">
+              <GithubIcon className="w-8 h-8 text-[var(--text-3)] mx-auto" />
               <div className="space-y-1.5">
-                <div className="font-semibold text-zinc-200">No repositories connected yet</div>
-                <p className="text-xs text-zinc-400 max-w-lg mx-auto leading-relaxed">
+                <div className="font-semibold text-[var(--text-1)]">No repositories connected yet</div>
+                <p className="text-[13px] text-[var(--text-2)] max-w-lg mx-auto leading-relaxed">
                   Install the GitHub App on your account or repositories, then click{' '}
-                  <strong className="text-zinc-200">Sync GitHub Repos</strong> to pull active installations.
+                  <strong className="text-[var(--text-1)]">Sync GitHub Repos</strong> to pull active installations.
                 </p>
               </div>
 
               {syncStatus && (
                 <div
-                  className={`max-w-xl mx-auto rounded-xl border px-4 py-3 text-left text-xs space-y-1 ${
-                    syncStatus.state === 'missing_app_credentials' ||
-                    syncStatus.state === 'github_api_error' ||
-                    syncStatus.state === 'database_error'
-                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
-                      : 'border-white/[0.08] bg-[#18181c] text-zinc-300'
+                  className={`max-w-xl mx-auto rounded-[4px] border px-4 py-3 text-left text-[12px] space-y-1 ${
+                    syncStatus.state === 'missing_app_credentials' || syncStatus.state === 'github_api_error'
+                      ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning-text)]'
+                      : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)]'
                   }`}
                 >
                   <div className="flex items-center gap-2 font-semibold">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <SeverityWarningIcon size={14} className="text-[var(--warning)]" />
                     <span>Sync Diagnostics ({syncStatus.state.replace(/_/g, ' ')})</span>
                   </div>
-                  {syncStatus.hint && <p className="text-zinc-300 leading-relaxed">{syncStatus.hint}</p>}
+                  {syncStatus.hint && <p className="leading-relaxed">{syncStatus.hint}</p>}
                 </div>
               )}
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <Button variant="secondary" onClick={handleManualSync} isLoading={syncing}>
-                  <RefreshCw className={`w-4 h-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
+                <Button variant="secondary" size="sm" onClick={handleManualSync} isLoading={syncing}>
+                  <RefreshCw className={`w-4 h-4 mr-2 ${syncing ? 'animate-spin' : ''}`} strokeWidth={1.5} />
                   <span>Sync GitHub Repos</span>
                 </Button>
                 <a href={installUrl} target="_blank" rel="noopener noreferrer" className="inline-flex">
-                  <Button variant="outline">
+                  <Button variant="outline" size="sm">
                     <span>Configure GitHub App</span>
-                    <ExternalLink className="w-3.5 h-3.5 ml-2" />
+                    <ExternalLink className="w-3.5 h-3.5 ml-2" strokeWidth={1.5} />
                   </Button>
                 </a>
               </div>
@@ -470,64 +481,54 @@ export default function DashboardPage() {
               {repos.map((repo) => (
                 <div
                   key={repo.id}
-                  className="p-5 rounded-2xl bg-[#111114] border border-white/[0.08] hover:border-white/[0.14] transition-colors flex items-center justify-between gap-3"
+                  className="p-4 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-[border-color] duration-[120ms] flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2.5 rounded-xl bg-[#18181c] border border-white/[0.08] text-zinc-300 shrink-0">
-                      <GithubIcon className="w-5 h-5" />
+                    <div className="p-2 rounded-[4px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)] shrink-0">
+                      <GithubIcon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-sm text-zinc-100 flex items-center gap-2 min-w-0">
+                      <div className="font-semibold text-[14px] text-[var(--text-1)] flex items-center gap-2 min-w-0">
                         <span className="truncate">{repo.full_name}</span>
                         <a
                           href={`https://github.com/${repo.full_name}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-zinc-400 hover:text-zinc-100 shrink-0"
+                          className="text-[var(--text-3)] hover:text-[var(--text-1)] shrink-0"
                           title="View on GitHub"
                           aria-label={`View ${repo.full_name} on GitHub`}
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
+                          <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </a>
                       </div>
-                      <div className="text-xs text-zinc-400 mt-0.5 font-mono truncate">
+                      <div className="text-[12px] text-[var(--text-3)] mt-0.5 font-mono truncate">
                         Webhook Deliveries: {repo.is_active ? 'Healthy & Active' : 'Inactive'}
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center shrink-0">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                        repo.is_active
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                          : 'bg-[#18181c] border-white/[0.12] text-zinc-400'
-                      }`}
-                    >
-                      {repo.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
+                  <Badge variant={repo.is_active ? 'success' : 'neutral'}>
+                    {repo.is_active ? 'Active' : 'Inactive'}
+                  </Badge>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* Public README Badge Generator Section */}
         <BadgeGeneratorSection repos={repos} />
 
-        {/* Review Runs History Table with Filters & Pagination */}
+        {/* Review Runs History */}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">Recent PR Review Runs</h2>
-              <p className="text-xs text-zinc-400">Click any run to view the step-by-step tool trace &amp; code findings</p>
+              <h2 className="text-[18px] font-semibold text-[var(--text-1)]">Recent PR review runs</h2>
+              <p className="text-[13px] text-[var(--text-2)]">Select a run to inspect the tool trace and findings.</p>
             </div>
 
-            {/* Filter and Search Bar */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                <input
+                <Search className="w-4 h-4 text-[var(--text-3)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} aria-hidden="true" />
+                <Input
                   type="text"
                   placeholder="Search PR or author..."
                   value={searchTerm}
@@ -535,20 +536,18 @@ export default function DashboardPage() {
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full pl-9 pr-4 py-2 min-h-[44px] text-xs rounded-xl bg-[#111114] border border-white/[0.08] text-zinc-200 placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+                  className="pl-9"
                   aria-label="Search pull requests"
                 />
               </div>
 
-              {/* Repo Filter */}
               {repos.length > 0 && (
-                <select
+                <Select
                   value={repoFilter}
                   onChange={(e) => {
                     setRepoFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="px-3 py-2 min-h-[44px] text-xs rounded-xl bg-[#111114] border border-white/[0.08] text-zinc-300 focus:border-indigo-400 focus:outline-none"
                   aria-label="Filter runs by repository"
                 >
                   <option value="all">All Repositories</option>
@@ -557,17 +556,15 @@ export default function DashboardPage() {
                       {r.full_name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
 
-              {/* Status Filter */}
-              <select
+              <Select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as 'all' | 'completed' | 'failed' | 'running' | 'queued');
                   setCurrentPage(1);
                 }}
-                className="px-3 py-2 min-h-[44px] text-xs rounded-xl bg-[#111114] border border-white/[0.08] text-zinc-300 focus:border-indigo-400 focus:outline-none"
                 aria-label="Filter runs by status"
               >
                 <option value="all">All Statuses</option>
@@ -575,141 +572,133 @@ export default function DashboardPage() {
                 <option value="failed">Failed</option>
                 <option value="running">Running</option>
                 <option value="queued">Queued</option>
-              </select>
+              </Select>
             </div>
           </div>
 
-          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl overflow-hidden">
-            {loading ? (
-              <div className="text-center py-12 text-zinc-400 text-xs font-mono space-y-3">
-                <div className="w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin mx-auto" />
-                <div>Loading review runs...</div>
+          {loading ? (
+            <div className="rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] py-12 text-center text-[13px] font-mono text-[var(--text-2)]">
+              Loading review runs...
+            </div>
+          ) : paginatedRuns.length === 0 ? (
+            <div className="rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] py-12 px-4 text-center text-[13px] text-[var(--text-2)] space-y-2">
+              <GitPullRequest className="w-7 h-7 text-[var(--text-3)] mx-auto" strokeWidth={1.5} />
+              <div className="font-semibold text-[var(--text-1)]">No review runs match your criteria</div>
+              <p className="text-[13px] text-[var(--text-2)] max-w-sm mx-auto">
+                {reviewRuns.length === 0
+                  ? 'Create a pull request on your repository or open /try to test the review loop.'
+                  : 'Try clearing your search query or status filter.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="hidden sm:block">
+                <Table aria-label="Recent pull request review runs">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>PR</TableHead>
+                      <TableHead>Author</TableHead>
+                      <TableHead>Commit</TableHead>
+                      <TableHead>Tools</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Details</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedRuns.map((run) => (
+                      <TableRow key={run.id}>
+                        <TableCell>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRunDetail(run)}
+                            className="text-left font-medium text-[var(--text-1)] hover:underline underline-offset-4"
+                          >
+                            <span className="font-mono text-[12px] text-[var(--text-3)] mr-2">#{run.pr_number}</span>
+                            <span>{run.pr_title ?? `PR #${run.pr_number}`}</span>
+                          </button>
+                        </TableCell>
+                        <TableCell className="font-mono text-[12px] text-[var(--text-2)]">{run.pr_author ?? 'unknown'}</TableCell>
+                        <TableCell className="font-mono text-[12px] text-[var(--text-2)]">{run.commit_sha.substring(0, 7)}</TableCell>
+                        <TableCell className="font-mono text-[12px]">{run.tool_calls_count}</TableCell>
+                        <TableCell>{renderRunStatusBadge(run.status)}</TableCell>
+                        <TableCell className="text-right">
+                          <Link
+                            href={`/dashboard/runs/${run.id}`}
+                            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[4px] text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--surface-2)]"
+                            aria-label={`Open dedicated page for PR #${run.pr_number}`}
+                          >
+                            <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
-            ) : paginatedRuns.length === 0 ? (
-              <div className="text-center py-12 px-4 text-zinc-400 text-xs space-y-3">
-                <GitPullRequest className="w-8 h-8 text-zinc-600 mx-auto" />
-                <div className="font-semibold text-zinc-200">No review runs match your criteria</div>
-                <p className="text-zinc-400 max-w-sm mx-auto">
-                  {reviewRuns.length === 0
-                    ? 'Create a pull request on your repository or click Try Agent Live to test the review loop.'
-                    : 'Try clearing your search query or status filter.'}
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y divide-white/[0.06]">
-                {paginatedRuns.map((run) => (
-                  <div
-                    key={run.id}
-                    className="p-4 sm:px-6 flex items-center justify-between hover:bg-[#18181c] transition-colors group gap-3"
-                  >
-                    <div
-                      onClick={() => handleOpenRunDetail(run)}
-                      className="flex items-center gap-4 cursor-pointer flex-1 min-w-0"
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') handleOpenRunDetail(run);
-                      }}
-                      aria-label={`View details for PR #${run.pr_number}`}
-                    >
-                      <div className="p-2.5 rounded-xl bg-[#18181c] border border-white/[0.08] text-indigo-400 shrink-0">
-                        <GitPullRequest className="w-5 h-5" />
+
+              <div className="sm:hidden">
+                <StackedList
+                  items={paginatedRuns.map((run) => ({
+                    id: run.id,
+                    primary: [
+                      { label: 'PR', value: `#${run.pr_number} ${run.pr_title ?? ''}` },
+                      { label: 'Status', value: renderRunStatusBadge(run.status) },
+                      { label: 'Tools', value: `${run.tool_calls_count} tools` },
+                    ],
+                    secondary: [
+                      { label: 'Author', value: run.pr_author ?? 'unknown' },
+                      { label: 'Commit', value: run.commit_sha.substring(0, 7) },
+                    ],
+                    actions: (
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => handleOpenRunDetail(run)}>
+                          Quick preview
+                        </Button>
+                        <Link href={`/dashboard/runs/${run.id}`}>
+                          <Button variant="secondary" size="sm">
+                            Open page
+                          </Button>
+                        </Link>
                       </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono text-xs text-indigo-400 font-semibold tabular-nums shrink-0">
-                            #{run.pr_number}
-                          </span>
-                          <span className="font-semibold text-sm text-zinc-100 group-hover:text-indigo-300 transition-colors truncate">
-                            {run.pr_title ?? `PR #${run.pr_number}`}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400 mt-1 font-mono tabular-nums">
-                          <span>Author: {run.pr_author ?? 'unknown'}</span>
-                          <span>•</span>
-                          <span>Commit: {run.commit_sha.substring(0, 7)}</span>
-                          <span>•</span>
-                          <span className="text-sky-400">{run.tool_calls_count} Tools</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                      {run.status === 'completed' && (
-                        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                          <CheckCircle2 className="w-3 h-3 mr-1" />
-                          completed
-                        </span>
-                      )}
-                      {run.status === 'running' && (
-                        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/10 border border-sky-500/30 text-sky-400">
-                          <RefreshCw className="w-3 h-3 mr-1 animate-spin" />
-                          running
-                        </span>
-                      )}
-                      {run.status === 'failed' && (
-                        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400">
-                          <ShieldAlert className="w-3 h-3 mr-1" />
-                          failed
-                        </span>
-                      )}
-                      {(run.status === 'queued' || run.status === 'pending') && (
-                        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 border border-amber-500/30 text-amber-400">
-                          <Clock className="w-3 h-3 mr-1" />
-                          queued
-                        </span>
-                      )}
-
-                      <Link
-                        href={`/dashboard/runs/${run.id}`}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-[#202026] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                        title="Open Dedicated Run Detail Page"
-                        aria-label={`Open dedicated page for PR #${run.pr_number}`}
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </Link>
-                    </div>
-                  </div>
-                ))}
+                    ),
+                  }))}
+                />
               </div>
-            )}
 
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="px-4 sm:px-6 py-4 bg-[#18181c] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400 tabular-nums">
-                <span>
-                  Showing {(currentPage - 1) * pageSize + 1} -{' '}
-                  {Math.min(currentPage * pageSize, filteredRuns.length)} of {filteredRuns.length} runs
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                  >
-                    Previous
-                  </Button>
-                  <span className="font-mono text-zinc-300 px-2">
-                    {currentPage} / {totalPages}
+              {totalPages > 1 && (
+                <div className="px-4 py-3 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[var(--text-2)] tabular-nums">
+                  <span>
+                    Showing {(currentPage - 1) * pageSize + 1} -{' '}
+                    {Math.min(currentPage * pageSize, filteredRuns.length)} of {filteredRuns.length} runs
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={currentPage >= totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                  >
-                    Next
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                    >
+                      Previous
+                    </Button>
+                    <span className="font-mono text-[var(--text-1)] px-2">
+                      {currentPage} / {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                    >
+                      Next
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </>
+          )}
         </div>
-      </main>
+      </div>
 
-      {/* Quick Preview Detail Modal */}
       {selectedRun && (
         <ReviewDetailModal
           run={selectedRun}
@@ -717,6 +706,6 @@ export default function DashboardPage() {
           onClose={() => setSelectedRun(null)}
         />
       )}
-    </div>
+    </AppShell>
   );
 }

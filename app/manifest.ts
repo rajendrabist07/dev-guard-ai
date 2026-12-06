@@ -4,9 +4,9 @@ import { getSiteUrl } from '@/lib/site';
 export default function manifest(): MetadataRoute.Manifest {
   const siteUrl = getSiteUrl();
   return {
-    name: 'DevGuard AI',
+    name: 'DevGuard',
     short_name: 'DevGuard',
-    description: 'Autonomous pull request review and security agent for GitHub.',
+    description: 'Pull request security review agent backed by deterministic AST rules, OSV.dev scans, and CI invariants.',
     start_url: new URL('/', siteUrl).toString(),
     display: 'standalone',
     background_color: '#0A0A0B',

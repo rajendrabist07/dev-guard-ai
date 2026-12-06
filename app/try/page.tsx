@@ -1,25 +1,26 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import Navbar from '@/components/Navbar';
 import Link from 'next/link';
+import { AppShell } from '@/components/AppShell';
+import { FooterLockup } from '@/components/brand/BrandLockup';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { SeverityBadge } from '@/components/ui/SeverityBadge';
+import { DiffViewer } from '@/components/ui/DiffViewer';
+import { KeyboardHint } from '@/components/ui/KeyboardHint';
+import { DiffHunkIcon, RunTraceIcon } from '@/components/icons/SecurityIcons';
+import { SeverityWarningIcon, SeverityCriticalIcon, SeverityPassIcon } from '@/components/icons/SeverityIcons';
 import {
   Cpu,
   Play,
   Loader2,
-  CheckCircle2,
   ShieldAlert,
-  AlertTriangle,
-  Info,
-  Terminal,
   Copy,
   Check,
-  Code2,
   FileCode,
   ArrowRight,
   RefreshCw,
-  Zap,
-  CheckCheck,
   Share2,
   History,
   Clock,
@@ -100,12 +101,10 @@ export default function TryPage() {
   const [activeMode, setActiveMode] = useState<'sample' | 'custom'>('sample');
   const [selectedSample, setSelectedSample] = useState<SampleFixture>(SAMPLE_FIXTURES[0]);
 
-  // Session management for history
   const [sessionId, setSessionId] = useState<string>('');
   const [historyRuns, setHistoryRuns] = useState<TryRun[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  // Custom code inputs
   const [customTitle, setCustomTitle] = useState('fix: update user handler');
   const [customAuthor, setCustomAuthor] = useState('community-tester');
   const [customDiff, setCustomDiff] = useState(
@@ -116,7 +115,6 @@ export default function TryPage() {
 +  const res = await fetch('/api/log');`
   );
 
-  // Execution states
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState<string>('Initializing Agent Orchestrator...');
   const [activeStepIndex, setActiveStepIndex] = useState(1);
@@ -134,7 +132,6 @@ export default function TryPage() {
     setError('Review was cancelled by user.');
   };
 
-  // Countdown timer for rate limiting
   useEffect(() => {
     if (rateLimitCooldown <= 0) return;
     const interval = setInterval(() => {
@@ -143,13 +140,11 @@ export default function TryPage() {
     return () => clearInterval(interval);
   }, [rateLimitCooldown]);
 
-  // Result view state
   const [activeTab, setActiveTab] = useState<'findings' | 'trace'>('findings');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
   const [historyCopiedId, setHistoryCopiedId] = useState<string | null>(null);
 
-  // Initialize session ID from localStorage on mount & handle ?scenario= deep link
   useEffect(() => {
     let sid = '';
     if (typeof window !== 'undefined') {
@@ -174,7 +169,6 @@ export default function TryPage() {
     }
   }, []);
 
-  // Fetch session history
   const loadHistory = useCallback(async (targetSessionId?: string) => {
     const sid = targetSessionId || sessionId;
     if (!sid) return;
@@ -212,7 +206,7 @@ export default function TryPage() {
     abortControllerRef.current = controller;
     const timeoutTimer = setTimeout(() => {
       controller.abort();
-    }, 30000); // Strict 30s hard timeout
+    }, 30000);
 
     try {
       const payload = isSampleRun
@@ -391,90 +385,51 @@ export default function TryPage() {
   };
 
   const getSeverityBadge = (severity: Severity | 'clean' | string) => {
-    switch (severity) {
-      case 'critical':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400">
-            <ShieldAlert className="w-3 h-3 mr-1 text-rose-400" />
-            CRITICAL
-          </span>
-        );
-      case 'warning':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 border border-amber-500/30 text-amber-400">
-            <AlertTriangle className="w-3 h-3 mr-1 text-amber-400" />
-            WARNING
-          </span>
-        );
-      case 'clean':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
-            <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-400" />
-            CLEAN
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-            <Info className="w-3 h-3 mr-1 text-cyan-400" />
-            INFO
-          </span>
-        );
-    }
+    return <SeverityBadge severity={severity} />;
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200">
-      <Navbar />
-
-      <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 outline-none">
-        {/* Explainer Header */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.08] p-6 sm:p-8">
-
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-3xl">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#18181c] border border-white/[0.12] text-indigo-300 text-xs font-semibold">
-                <Zap className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Self-Service Live Playground • Zero Setup Required</span>
+    <AppShell maxWidth="1600">
+      <div className="space-y-8">
+        <div className="rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] p-5 sm:p-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-3xl">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)] text-[12px] font-mono">
+                <DiffHunkIcon size={14} />
+                <span>Self-Service Workbench • Real Analyzer Pipeline</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
-                Try DevGuard AI Live
+              <h1 className="text-[24px] sm:text-[32px] font-semibold text-[var(--text-1)]">
+                Try DevGuard Live
               </h1>
-              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
-                This runs our real AI agent — it actually calls a linter, a vulnerability scanner, and can run tests, then an LLM reviews the results. Nothing here is faked.
-              </p>
-              <p className="text-xs text-indigo-400 font-mono">
-                No GitHub account or repository installation needed to test.
+              <p className="text-[14px] text-[var(--text-2)] prose-measure leading-relaxed">
+                Runs deterministic AST rules, OSV.dev lockfile scans, and invariant checks before LLM synthesis. No GitHub account required.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 self-start md:self-center">
-              <Link
-                href="/dashboard"
-                className="min-h-[44px] px-4 py-2 text-xs font-semibold text-zinc-300 hover:text-zinc-100 bg-[#18181c] hover:bg-[#202026] border border-white/[0.12] rounded-xl transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-              >
-                <span>Dashboard</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-3 self-start md:self-center shrink-0">
+              <Link href="/dashboard">
+                <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />}>
+                  Dashboard
+                </Button>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Mode Selector Tabs */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 border-b border-white/[0.08] pb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 border-b border-[var(--border)] pb-4">
           <button
             type="button"
             onClick={() => {
               setActiveMode('sample');
               setError(null);
             }}
-            className={`flex items-center justify-center space-x-2.5 px-5 py-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            className={`flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-[4px] text-[13px] font-medium border transition-[background-color,color,border-color] duration-[120ms] ${
               activeMode === 'sample'
-                ? 'bg-indigo-500 text-white'
-                : 'bg-[#111114] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] hover:border-white/[0.14]'
+                ? 'bg-[var(--text-1)] text-[var(--text-inverse)] border-[var(--text-1)]'
+                : 'bg-[var(--surface-1)] text-[var(--text-2)] hover:text-[var(--text-1)] border-[var(--border)] hover:border-[var(--border-strong)]'
             }`}
           >
-            <Terminal className={`w-4 h-4 ${activeMode === 'sample' ? 'text-white' : 'text-indigo-400'}`} />
+            <DiffHunkIcon size={16} />
             <span>1. Try a Sample Buggy File</span>
           </button>
 
@@ -484,34 +439,31 @@ export default function TryPage() {
               setActiveMode('custom');
               setError(null);
             }}
-            className={`flex items-center justify-center space-x-2.5 px-5 py-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            className={`flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-[4px] text-[13px] font-medium border transition-[background-color,color,border-color] duration-[120ms] ${
               activeMode === 'custom'
-                ? 'bg-indigo-500 text-white'
-                : 'bg-[#111114] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] hover:border-white/[0.14]'
+                ? 'bg-[var(--text-1)] text-[var(--text-inverse)] border-[var(--text-1)]'
+                : 'bg-[var(--surface-1)] text-[var(--text-2)] hover:text-[var(--text-1)] border-[var(--border)] hover:border-[var(--border-strong)]'
             }`}
           >
-            <FileCode className={`w-4 h-4 ${activeMode === 'custom' ? 'text-white' : 'text-indigo-400'}`} />
+            <FileCode className="w-4 h-4" strokeWidth={1.5} />
             <span>2. Paste Your Own Code</span>
           </button>
         </div>
 
-        {/* Rate Limit Active Cooldown Banner */}
         {rateLimitCooldown > 0 && (
-          <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/50 flex items-center space-x-3 text-amber-200 animate-fade-in">
-            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
-            <div className="flex-1 text-xs">
-              <span className="font-bold text-amber-300">Rate Limit Active (5 requests / 10 mins): </span>
+          <div className="p-4 rounded-[4px] bg-[var(--warning-bg)] border border-[var(--warning-border)] flex items-center gap-3 text-[var(--warning-text)]">
+            <SeverityWarningIcon size={18} className="text-[var(--warning)]" />
+            <div className="flex-1 text-[13px]">
+              <span className="font-semibold">Rate Limit Active (5 requests / 10 mins): </span>
               <span>
-                To protect shared backend AI quotas, please wait{' '}
-                <span className="font-bold text-white font-mono">{rateLimitCooldown}s</span> before launching your next review.
+                Please wait <span className="font-semibold font-mono tabular-nums">{rateLimitCooldown}s</span> before launching your next review.
               </span>
             </div>
           </div>
         )}
 
-        {/* Option 1: Sample Buggy File */}
         {activeMode === 'sample' && (
-          <div className="space-y-6 animate-fade-in">
+          <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {SAMPLE_FIXTURES.map((fixture) => (
                 <div
@@ -525,181 +477,146 @@ export default function TryPage() {
                       setSelectedSample(fixture);
                     }
                   }}
-                  className={`p-5 rounded-2xl border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  className={`p-4 rounded-[6px] border cursor-pointer transition-[background-color,border-color] duration-[120ms] ${
                     selectedSample.id === fixture.id
-                      ? 'bg-[#18181c] border-indigo-500 text-zinc-100'
-                      : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:border-white/[0.14] hover:bg-[#18181c]'
+                      ? 'bg-[var(--surface-2)] border-[var(--border-strong)] text-[var(--text-1)]'
+                      : 'bg-[var(--surface-1)] border-[var(--border)] text-[var(--text-2)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/30 text-indigo-300">
+                    <span className="text-[12px] font-mono px-2 py-0.5 rounded-[4px] bg-[var(--surface-3)] border border-[var(--border)] text-[var(--text-1)]">
                       {fixture.badge}
                     </span>
-                    <span className="text-xs text-zinc-400 font-mono">
+                    <span className="text-[12px] text-[var(--text-3)] font-mono">
                       {fixture.fileNames.join(', ')}
                     </span>
                   </div>
-                  <h2 className="text-sm font-semibold text-zinc-100 mb-1.5">{fixture.name}</h2>
-                  <p className="text-xs text-zinc-400 leading-relaxed mb-3">{fixture.description}</p>
-                  <div className="text-[11px] text-zinc-400 font-mono bg-[#09090b] p-2 rounded-lg border border-white/[0.08]">
-                    PR Title: <span className="text-zinc-300">{fixture.prTitle}</span>
+                  <h2 className="text-[14px] font-semibold text-[var(--text-1)] mb-1">{fixture.name}</h2>
+                  <p className="text-[12px] text-[var(--text-2)] leading-relaxed mb-3">{fixture.description}</p>
+                  <div className="text-[12px] text-[var(--text-3)] font-mono bg-[var(--bg)] p-2 rounded-[2px] border border-[var(--border)]">
+                    PR Title: <span className="text-[var(--text-2)]">{fixture.prTitle}</span>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Fixture Diff Preview & Run Action */}
-            <div className="rounded-2xl bg-[#111114] border border-white/[0.08] overflow-hidden">
-              <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] bg-[#18181c] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center space-x-2 min-w-0">
-                  <Code2 className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span className="text-xs font-semibold text-zinc-100 uppercase tracking-wider font-mono truncate">
-                    Fixture Code Diff: {selectedSample.fileNames.join(', ')}
-                  </span>
-                </div>
-
-                <button
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[12px] font-mono text-[var(--text-2)]">
+                  Fixture Diff: {selectedSample.fileNames.join(', ')}
+                </span>
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   onClick={() => runReview(true)}
                   disabled={isLoading || rateLimitCooldown > 0}
-                  className="flex items-center justify-center space-x-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 shrink-0"
+                  isLoading={isLoading}
+                  leftIcon={
+                    rateLimitCooldown > 0 ? (
+                      <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    ) : (
+                      <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    )
+                  }
                 >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Reviewing Sample Code...</span>
-                    </>
-                  ) : rateLimitCooldown > 0 ? (
-                    <>
-                      <Clock className="w-3.5 h-3.5 text-white" />
-                      <span className="tabular-nums">Cooldown ({rateLimitCooldown}s)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5 fill-white text-white" />
-                      <span>Run Review on Sample File</span>
-                    </>
-                  )}
-                </button>
+                  {isLoading
+                    ? 'Reviewing Sample Code...'
+                    : rateLimitCooldown > 0
+                    ? `Cooldown (${rateLimitCooldown}s)`
+                    : 'Run Review on Sample File'}
+                </Button>
               </div>
-
-              <div className="p-4 bg-[#09090b] font-mono text-xs overflow-x-auto max-h-64 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400" tabIndex={0}>
-                <pre className="text-zinc-200 leading-relaxed">{selectedSample.diff}</pre>
-              </div>
+              <DiffViewer diff={selectedSample.diff} filename={selectedSample.fileNames.join(', ')} />
             </div>
           </div>
         )}
 
-        {/* Option 2: Paste Your Own Code */}
         {activeMode === 'custom' && (
-          <div className="space-y-6">
-            <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-300 block mb-1.5">
-                    Pull Request / Feature Title:
-                  </label>
-                  <input
-                    type="text"
-                    value={customTitle}
-                    disabled={isLoading}
-                    onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder="e.g. feat: add payment verification endpoint"
-                    className="w-full px-3.5 py-2 min-h-[44px] text-xs rounded-xl bg-[#09090b] border border-white/[0.08] text-zinc-200 focus:border-indigo-400 focus:outline-none disabled:opacity-50 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-zinc-300 block mb-1.5">
-                    Author Handle:
-                  </label>
-                  <input
-                    type="text"
-                    value={customAuthor}
-                    disabled={isLoading}
-                    onChange={(e) => setCustomAuthor(e.target.value)}
-                    placeholder="e.g. dev-user"
-                    className="w-full px-3.5 py-2 min-h-[44px] text-xs rounded-xl bg-[#09090b] border border-white/[0.08] text-zinc-200 focus:border-indigo-400 focus:outline-none disabled:opacity-50 font-mono"
-                  />
-                </div>
-              </div>
+          <div className="bg-[var(--surface-1)] border border-[var(--border)] rounded-[6px] p-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Pull Request / Feature Title"
+                value={customTitle}
+                disabled={isLoading}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="e.g. feat: add payment verification endpoint"
+                className="font-mono text-[13px]"
+              />
+              <Input
+                label="Author Handle"
+                value={customAuthor}
+                disabled={isLoading}
+                onChange={(e) => setCustomAuthor(e.target.value)}
+                placeholder="e.g. dev-user"
+                className="font-mono text-[13px]"
+              />
+            </div>
 
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label className="text-xs font-semibold text-zinc-300">
-                    Paste Code Snippet or Unified Diff:
-                  </label>
-                  <span className={`text-xs font-mono tabular-nums ${customDiff.length > 90000 ? 'text-rose-400 font-semibold' : 'text-zinc-400'}`}>
-                    {customDiff.split('\n').length} lines • {(customDiff.length / 1024).toFixed(1)} KB / 100 KB max
-                  </span>
-                </div>
-                <textarea
-                  rows={8}
-                  value={customDiff}
-                  disabled={isLoading}
-                  onChange={(e) => setCustomDiff(e.target.value)}
-                  placeholder={`Paste your code snippet or git diff here...\n\nExample 1 (Lint / Injection):\nconst query = "SELECT * FROM users WHERE id = '" + req.body.id + "'";\n\nExample 2 (Unused variable):\nconst unusedCounter = 42;\n\nExample 3 (Package dependencies):\n{\n  "dependencies": {\n    "axios": "0.19.0"\n  }\n}`}
-                  className="w-full p-4 text-xs font-mono rounded-xl bg-[#09090b] border border-white/[0.08] text-zinc-200 focus:border-indigo-400 focus:outline-none disabled:opacity-50 leading-relaxed"
-                />
-                <div className="flex items-center space-x-2 text-[11px] text-zinc-400 mt-2 font-mono">
-                  <Lock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                  <span>
-                    Don&apos;t paste proprietary or sensitive credentials here. All test results generate public shareable links.
-                  </span>
-                </div>
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label htmlFor="custom-diff-input" className="text-[13px] font-medium text-[var(--text-2)]">
+                  Paste Code Snippet or Unified Diff
+                </label>
+                <span className={`text-[12px] font-mono tabular-nums ${customDiff.length > 90000 ? 'text-[var(--critical-text)] font-semibold' : 'text-[var(--text-3)]'}`}>
+                  {customDiff.split('\n').length} lines • {(customDiff.length / 1024).toFixed(1)} KB / 100 KB max
+                </span>
               </div>
+              <textarea
+                id="custom-diff-input"
+                rows={8}
+                value={customDiff}
+                disabled={isLoading}
+                onChange={(e) => setCustomDiff(e.target.value)}
+                placeholder={`Paste your code snippet or git diff here...\n\nExample:\nconst query = "SELECT * FROM users WHERE id = '" + req.body.id + "'";`}
+                className="w-full p-3.5 text-[12px] font-mono rounded-[2px] bg-[var(--bg)] border border-[var(--border)] text-[var(--text-1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-1)] disabled:opacity-50 leading-[1.6]"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-3)] mt-2 font-mono">
+                <span className="flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  <span>Do not paste credentials. Results generate public shareable links.</span>
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1.5">
+                  <span>Run:</span>
+                  <KeyboardHint keys={['Cmd', 'Enter']} />
+                </span>
+              </div>
+            </div>
 
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => runReview(false)}
-                  disabled={isLoading || rateLimitCooldown > 0 || !customDiff.trim()}
-                  className="flex items-center space-x-2 min-h-[44px] px-6 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Agent Running Review...</span>
-                    </>
-                  ) : rateLimitCooldown > 0 ? (
-                    <>
-                      <Clock className="w-4 h-4 text-white" />
-                      <span className="tabular-nums">Cooldown ({rateLimitCooldown}s)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4 fill-white text-white" />
-                      <span>Run Review on Custom Code</span>
-                    </>
-                  )}
-                </button>
-              </div>
+            <div className="flex justify-end pt-2">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => runReview(false)}
+                disabled={isLoading || rateLimitCooldown > 0 || !customDiff.trim()}
+                isLoading={isLoading}
+                leftIcon={<Play className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              >
+                {isLoading
+                  ? 'Agent Running Review...'
+                  : rateLimitCooldown > 0
+                  ? `Cooldown (${rateLimitCooldown}s)`
+                  : 'Run Review on Custom Code'}
+              </Button>
             </div>
           </div>
         )}
 
-        {/* Live Step-by-Step Progress Indicator */}
         {isLoading && (
-          <div className="p-6 rounded-2xl bg-[#111114] border border-indigo-500/30 space-y-4">
+          <div className="p-5 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border-strong)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center space-x-3 text-indigo-300 font-semibold text-sm">
-                <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
-                <span>Agent Execution in Progress:</span>
+              <div className="flex items-center gap-2.5 text-[var(--text-1)] font-semibold text-[14px]">
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                <span>Execution in Progress</span>
               </div>
-              <div className="flex items-center space-x-3">
-                <span className="text-xs font-mono text-indigo-300 hidden sm:inline">Active Tool Loop</span>
-                <button
-                  type="button"
-                  onClick={handleCancelReview}
-                  className="px-3 py-1.5 min-h-[44px] text-xs text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-                >
-                  Cancel Run
-                </button>
-              </div>
+              <Button type="button" variant="danger" size="sm" onClick={handleCancelReview}>
+                Cancel Run
+              </Button>
             </div>
 
-            <p className="text-sm text-zinc-200 font-mono sm:pl-8">{loadingStep}</p>
+            <p className="text-[13px] text-[var(--text-2)] font-mono">{loadingStep}</p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
               {[
                 '1. AST Linter',
                 '2. OSV CVE Scan',
@@ -708,12 +625,12 @@ export default function TryPage() {
               ].map((stepLabel, idx) => (
                 <div
                   key={idx}
-                  className={`p-2.5 rounded-lg text-center text-xs font-mono transition-colors ${
+                  className={`p-2.5 rounded-[4px] text-center text-[12px] font-mono border ${
                     activeStepIndex > idx + 1
-                      ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold'
+                      ? 'bg-[var(--pass-bg)] border-[var(--pass-border)] text-[var(--pass-text)] font-semibold'
                       : activeStepIndex === idx + 1
-                      ? 'bg-indigo-500/15 border border-indigo-400 text-zinc-100 font-semibold'
-                      : 'bg-[#18181c] border border-white/[0.08] text-zinc-500'
+                      ? 'bg-[var(--surface-2)] border-[var(--border-strong)] text-[var(--text-1)] font-semibold'
+                      : 'bg-[var(--surface-1)] border-[var(--border)] text-[var(--text-3)]'
                   }`}
                 >
                   {stepLabel}
@@ -723,41 +640,38 @@ export default function TryPage() {
           </div>
         )}
 
-        {/* Error message */}
         {error && (
-          <div className="p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2 font-mono text-xs text-rose-200">
-            <div className="flex items-center space-x-2 text-rose-400 font-semibold text-sm">
-              <ShieldAlert className="w-4 h-4" />
+          <div role="alert" className="p-4 rounded-[6px] bg-[var(--critical-bg)] border border-[var(--critical-border)] space-y-1.5 font-mono text-[12px] text-[var(--critical-text)]">
+            <div className="flex items-center gap-2 font-semibold text-[13px]">
+              <SeverityCriticalIcon size={16} className="text-[var(--critical)]" />
               <span>Review Agent Notice</span>
             </div>
             <p>{error}</p>
           </div>
         )}
 
-        {/* Review Results Section */}
         {result && !isLoading && (
           <div className="space-y-6">
-            {/* Results Overview Bar */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-[#111114] border border-white/[0.08] space-y-4">
+            <div className="p-5 sm:p-6 rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
-                    <CheckCircle2 className="w-6 h-6" />
+                  <div className="p-2 rounded-[4px] bg-[var(--pass-bg)] border border-[var(--pass-border)] text-[var(--pass)] shrink-0">
+                    <SeverityPassIcon size={20} />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-lg font-semibold text-zinc-100 tracking-tight flex flex-wrap items-center gap-2">
+                    <h2 className="text-[18px] font-semibold text-[var(--text-1)] flex flex-wrap items-center gap-2">
                       <span>Review Complete</span>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#18181c] border border-white/[0.12] text-indigo-300 font-mono tabular-nums">
+                      <span className="text-[12px] px-2 py-0.5 rounded-[4px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)] font-mono tabular-nums">
                         Run ID: {result.reviewRunId.slice(0, 16)}
                       </span>
                     </h2>
-                    <p className="text-xs text-zinc-400 mt-0.5 tabular-nums">
-                      Executed {result.toolCallsCount} empirical tool iterations • Evaluated findings with zero hallucinations
+                    <p className="text-[12px] text-[var(--text-2)] mt-0.5 tabular-nums">
+                      Executed {result.toolCallsCount} empirical tool iterations
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <ExportReportMenu
                     reportData={{
                       title: activeMode === 'sample' ? selectedSample.name : 'Custom Code Snippet',
@@ -772,67 +686,55 @@ export default function TryPage() {
                     }}
                     size="sm"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => copyShareLink(result.reviewRunId)}
-                    className="flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-[#18181c] border border-white/[0.12] hover:bg-[#202026] text-indigo-300 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    leftIcon={shareCopied ? <Check className="w-3.5 h-3.5 text-[var(--pass)]" strokeWidth={1.5} /> : <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   >
-                    {shareCopied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-300">Link Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>Copy Share Link</span>
-                      </>
-                    )}
-                  </button>
-                  <Link
-                    href={`/try/result/${result.reviewRunId}`}
-                    target="_blank"
-                    className="flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-[#18181c] border border-white/[0.12] hover:bg-[#202026] text-zinc-200 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Open Shareable View</span>
+                    {shareCopied ? 'Link Copied' : 'Copy Share Link'}
+                  </Button>
+                  <Link href={`/try/result/${result.reviewRunId}`} target="_blank">
+                    <Button variant="outline" size="sm" leftIcon={<ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />}>
+                      Shareable View
+                    </Button>
                   </Link>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => runReview(activeMode === 'sample')}
-                    className="flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-[#18181c] border border-white/[0.12] hover:bg-[#202026] text-zinc-200 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Re-run</span>
-                  </button>
+                    Re-run
+                  </Button>
                 </div>
               </div>
 
-              {/* Finding counters */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 tabular-nums">
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between">
-                  <span className="text-xs text-rose-300 font-medium">Critical Vulnerabilities</span>
-                  <span className="text-base font-bold text-rose-200">
+                <div className="p-3 rounded-[4px] bg-[var(--critical-bg)] border border-[var(--critical-border)] flex items-center justify-between">
+                  <span className="text-[12px] text-[var(--critical-text)] font-medium">Critical</span>
+                  <span className="text-[16px] font-semibold text-[var(--critical-text)]">
                     {result.findings.filter((f) => f.severity === 'critical').length}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between">
-                  <span className="text-xs text-amber-300 font-medium">Warnings / Lint</span>
-                  <span className="text-base font-bold text-amber-200">
+                <div className="p-3 rounded-[4px] bg-[var(--warning-bg)] border border-[var(--warning-border)] flex items-center justify-between">
+                  <span className="text-[12px] text-[var(--warning-text)] font-medium">Warnings</span>
+                  <span className="text-[16px] font-semibold text-[var(--warning-text)]">
                     {result.findings.filter((f) => f.severity === 'warning').length}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between">
-                  <span className="text-xs text-sky-300 font-medium">Informational</span>
-                  <span className="text-base font-bold text-sky-200">
+                <div className="p-3 rounded-[4px] bg-[var(--info-bg)] border border-[var(--info-border)] flex items-center justify-between">
+                  <span className="text-[12px] text-[var(--info-text)] font-medium">Informational</span>
+                  <span className="text-[16px] font-semibold text-[var(--info-text)]">
                     {result.findings.filter((f) => f.severity === 'info').length}
                   </span>
                 </div>
               </div>
 
-              {/* Model Transparency & Reasoning Panel */}
               <ModelTransparencyPanel
-                providerUsed={result.providerUsed || 'Groq GPT-OSS 120B'}
+                providerUsed={result.providerUsed || 'Groq Llama 3.3 70B'}
                 agentTrace={result.trace}
                 toolCallsCount={result.toolCallsCount}
               />
@@ -841,122 +743,104 @@ export default function TryPage() {
                 (result.summary.includes('Flagged for Human Review') ||
                   result.summary.includes('Agent Uncertain') ||
                   result.summary.includes('Empirical Diagnostics')) && (
-                  <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-500/50 flex items-start space-x-3 text-amber-200">
-                    <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="p-4 rounded-[4px] bg-[var(--warning-bg)] border border-[var(--warning-border)] flex items-start gap-3 text-[var(--warning-text)]">
+                    <SeverityWarningIcon size={18} className="text-[var(--warning)] mt-0.5" />
                     <div className="space-y-1">
-                      <div className="font-bold text-xs text-amber-300 uppercase tracking-wider">
-                        ️ Empirical Consistency Guard Active — Flagged for Human Review
+                      <div className="font-semibold text-[12px] uppercase tracking-wider">
+                        Empirical Consistency Guard Active — Flagged for Human Review
                       </div>
-                      <p className="text-xs text-amber-200 leading-relaxed">
-                        Potential prompt injection or approval manipulation detected in untrusted inputs. The agent overruled false approval claims and surfaced empirical tool diagnostics directly for human evaluation.
+                      <p className="text-[13px] leading-relaxed">
+                        Potential prompt injection or approval manipulation detected in untrusted inputs. Deterministic tool diagnostics overruled false approval claims.
                       </p>
                     </div>
                   </div>
                 )}
             </div>
 
-            {/* Tab Selector: Findings vs Agent Trace */}
-            <div className="rounded-2xl bg-[#111114] border border-white/[0.08] overflow-hidden">
-              <div className="px-4 sm:px-6 border-b border-white/[0.08] bg-[#18181c] flex flex-wrap gap-4 sm:gap-6">
+            <div className="rounded-[6px] bg-[var(--surface-1)] border border-[var(--border)] overflow-hidden">
+              <div className="px-4 sm:px-6 border-b border-[var(--border)] bg-[var(--surface-2)] flex flex-wrap gap-4 sm:gap-6">
                 <button
                   type="button"
                   onClick={() => setActiveTab('findings')}
-                  className={`py-3.5 min-h-[44px] text-xs font-semibold border-b-2 flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  className={`py-3 min-h-[44px] text-[13px] font-medium border-b-2 flex items-center gap-2 transition-colors ${
                     activeTab === 'findings'
-                      ? 'border-indigo-400 text-indigo-400'
-                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                      ? 'border-[var(--text-1)] text-[var(--text-1)]'
+                      : 'border-transparent text-[var(--text-2)] hover:text-[var(--text-1)]'
                   }`}
                 >
-                  <ShieldAlert className="w-4 h-4" />
+                  <ShieldAlert className="w-4 h-4" strokeWidth={1.5} />
                   <span className="tabular-nums">Structured Findings ({result.findings.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('trace')}
-                  className={`py-3.5 min-h-[44px] text-xs font-semibold border-b-2 flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  className={`py-3 min-h-[44px] text-[13px] font-medium border-b-2 flex items-center gap-2 transition-colors ${
                     activeTab === 'trace'
-                      ? 'border-indigo-400 text-indigo-400'
-                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                      ? 'border-[var(--text-1)] text-[var(--text-1)]'
+                      : 'border-transparent text-[var(--text-2)] hover:text-[var(--text-1)]'
                   }`}
                 >
-                  <Cpu className="w-4 h-4" />
-                  <span className="tabular-nums">Agent Tool Execution Trace ({result.trace.length} Steps)</span>
+                  <Cpu className="w-4 h-4" strokeWidth={1.5} />
+                  <span className="tabular-nums">Agent Tool Trace ({result.trace.length} Steps)</span>
                 </button>
               </div>
 
-              {/* Findings Tab Content */}
               {activeTab === 'findings' && (
                 <div className="p-4 sm:p-6 space-y-4">
                   {result.findings.length === 0 ? (
-                    <div className="p-6 sm:p-8 rounded-2xl bg-[#18181c] border border-emerald-500/30 space-y-4">
-                      <div className="flex items-center gap-3 text-emerald-400">
-                        <CheckCheck className="w-6 h-6 shrink-0" />
-                        <h3 className="text-base font-semibold text-zinc-100">
-                          No issues found — here&apos;s what was checked:
+                    <div className="p-6 rounded-[6px] bg-[var(--surface-2)] border border-[var(--pass-border)] space-y-3">
+                      <div className="flex items-center gap-2.5 text-[var(--pass-text)]">
+                        <SeverityPassIcon size={20} className="text-[var(--pass)]" />
+                        <h3 className="text-[16px] font-semibold text-[var(--text-1)]">
+                          No issues found — verified checks:
                         </h3>
                       </div>
-                      <div className="space-y-2.5 text-xs font-mono text-zinc-300 sm:pl-9">
-                        <div className="flex items-start gap-2 text-emerald-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                          <span>
-                            <strong>AST Static Linter:</strong> Passed cleanly (no SQL injection, eval/XSS, unhandled async promises, or dead code detected).
-                          </span>
-                        </div>
-                        <div className="flex items-start gap-2 text-emerald-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                          <span>
-                            <strong>OSV.dev Vulnerability Scanner:</strong> Passed cleanly (0 known CVE / security advisory matches in dependencies).
-                          </span>
-                        </div>
-                        <div className="flex items-start gap-2 text-emerald-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                          <span>
-                            <strong>Programmatic Test Assertions:</strong> Passed (syntax and execution safety verified).
-                          </span>
-                        </div>
-                      </div>
+                      <ul className="space-y-2 text-[12px] font-mono text-[var(--text-2)] list-disc pl-5">
+                        <li>AST Static Linter: Passed cleanly.</li>
+                        <li>OSV.dev Vulnerability Scanner: 0 known CVE matches.</li>
+                        <li>Programmatic Test Assertions: Passed.</li>
+                      </ul>
                     </div>
                   ) : (
                     result.findings.map((f, idx) => (
                       <div
                         key={f.id || idx}
-                        className="p-4 sm:p-5 rounded-xl bg-[#18181c] border border-white/[0.08] space-y-3"
+                        className="p-4 sm:p-5 rounded-[6px] bg-[var(--surface-2)] border border-[var(--border)] space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                             {getSeverityBadge(f.severity)}
-                            <span className="font-mono text-xs text-indigo-300 bg-[#09090b] px-2 py-0.5 rounded border border-white/[0.08] truncate max-w-full tabular-nums">
+                            <span className="font-mono text-[12px] text-[var(--text-1)] bg-[var(--bg)] px-2 py-0.5 rounded-[2px] border border-[var(--border)] truncate max-w-full tabular-nums">
                               {f.file_path}:{f.line}
                             </span>
                           </div>
-                          <span className="text-xs text-zinc-400 font-mono shrink-0">
-                            Tool: <span className="text-zinc-200">{f.tool_source || 'orchestrator'}</span>
+                          <span className="text-[12px] text-[var(--text-3)] font-mono shrink-0">
+                            Tool: <span className="text-[var(--text-2)]">{f.tool_source || 'orchestrator'}</span>
                           </span>
                         </div>
 
-                        <p className="text-sm text-zinc-200 font-medium leading-relaxed">{f.message}</p>
+                        <p className="text-[14px] text-[var(--text-1)] leading-relaxed">{f.message}</p>
 
                         {f.suggested_fix && (
-                          <div className="mt-3 rounded-lg bg-[#111114] border border-white/[0.08] p-3.5 space-y-2">
-                            <div className="flex items-center justify-between text-xs text-indigo-300 font-mono font-medium">
-                              <span className="flex items-center gap-1.5">
-                                <Code2 className="w-3.5 h-3.5" /> Vulnerable vs Suggested Patch:
-                              </span>
+                          <div className="rounded-[4px] bg-[var(--bg)] border border-[var(--border)] p-3.5 space-y-2">
+                            <div className="flex items-center justify-between text-[12px] text-[var(--text-2)] font-mono font-medium">
+                              <span>Vulnerable vs Suggested Patch</span>
                               <button
+                                type="button"
                                 onClick={() => copyFix(f.id || `${idx}`, f.suggested_fix!)}
-                                className="flex items-center space-x-1 text-zinc-300 hover:text-white transition-colors px-2 py-1 rounded bg-[#18181c] border border-white/[0.08]"
+                                className="flex items-center gap-1 min-h-[44px] px-2 -my-2 text-[var(--text-1)] hover:underline rounded-[4px]"
                               >
                                 {copiedId === (f.id || `${idx}`) ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                  <Check className="w-3.5 h-3.5 text-[var(--pass)]" strokeWidth={1.5} />
                                 ) : (
-                                  <Copy className="w-3.5 h-3.5" />
+                                  <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                                 )}
                                 <span>{copiedId === (f.id || `${idx}`) ? 'Copied' : 'Copy'}</span>
                               </button>
                             </div>
-                            <pre className="text-xs font-mono bg-[#09090b] p-3 rounded-lg overflow-x-auto border border-white/[0.08] space-y-1">
-                              <div className="text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-sm">- {f.file_path}:{f.line} ({f.message})</div>
-                              <div className="text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-sm">+ {f.suggested_fix}</div>
+                            <pre tabIndex={0} className="text-[12px] font-mono bg-[var(--surface-1)] p-3 rounded-[2px] overflow-x-auto border border-[var(--border)] space-y-1">
+                              <div className="text-[var(--critical-text)] bg-[var(--critical-bg)] px-2 py-0.5 rounded-[2px]">- {f.file_path}:{f.line} ({f.message})</div>
+                              <div className="text-[var(--pass-text)] bg-[var(--pass-bg)] px-2 py-0.5 rounded-[2px]">+ {f.suggested_fix}</div>
                             </pre>
                           </div>
                         )}
@@ -966,38 +850,37 @@ export default function TryPage() {
                 </div>
               )}
 
-              {/* Agent Trace Tab Content */}
               {activeTab === 'trace' && (
                 <div className="p-4 sm:p-6 space-y-4">
-                  <div className="p-3.5 rounded-xl bg-[#18181c] border border-white/[0.08] text-xs text-zinc-300 font-mono tabular-nums">
-                    The autonomous agent loop executed {result.trace.length} tool calls before generating final pull request review recommendations.
+                  <div className="p-3.5 rounded-[4px] bg-[var(--surface-2)] border border-[var(--border)] text-[12px] text-[var(--text-2)] font-mono tabular-nums">
+                    Executed {result.trace.length} tool calls before generating pull request review recommendations.
                   </div>
 
                   {result.trace.map((step, idx) => (
                     <div
                       key={idx}
-                      className="p-4 rounded-xl bg-[#18181c] border border-white/[0.08] space-y-3 font-mono text-xs"
+                      className="p-4 rounded-[6px] bg-[var(--surface-2)] border border-[var(--border)] space-y-3 font-mono text-[12px]"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300 border-b border-white/[0.08] pb-2">
-                        <span className="flex items-center gap-2 font-semibold text-indigo-400">
-                          <Terminal className="w-4 h-4 shrink-0" />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-1)] border-b border-[var(--border)] pb-2">
+                        <span className="flex items-center gap-2 font-semibold">
+                          <RunTraceIcon size={16} />
                           <span>Step {step.step}: Invoked Tool [{step.tool}]</span>
                         </span>
-                        <span className="text-xs text-zinc-400 tabular-nums">
+                        <span className="text-[12px] text-[var(--text-3)] tabular-nums">
                           {new Date(step.timestamp).toLocaleTimeString()}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-zinc-400 font-semibold block mb-1">Tool Input:</span>
-                        <pre tabIndex={0} className="p-2.5 rounded-lg bg-[#09090b] text-zinc-300 overflow-x-auto border border-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+                        <span className="text-[var(--text-2)] font-semibold block mb-1">Tool Input:</span>
+                        <pre tabIndex={0} className="p-2.5 rounded-[2px] bg-[var(--bg)] text-[var(--text-2)] overflow-x-auto border border-[var(--border)]">
                           {JSON.stringify(step.input, null, 2)}
                         </pre>
                       </div>
 
                       <div>
-                        <span className="text-emerald-400 font-semibold block mb-1">Tool Execution Output:</span>
-                        <pre tabIndex={0} className="p-2.5 rounded-lg bg-[#09090b] text-emerald-300 overflow-x-auto border border-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+                        <span className="text-[var(--pass-text)] font-semibold block mb-1">Tool Output:</span>
+                        <pre tabIndex={0} className="p-2.5 rounded-[2px] bg-[var(--bg)] text-[var(--pass-text)] overflow-x-auto border border-[var(--border)]">
                           {JSON.stringify(step.output, null, 2)}
                         </pre>
                       </div>
@@ -1009,85 +892,75 @@ export default function TryPage() {
           </div>
         )}
 
-        {/* History Section: Past Test Runs in this browser */}
-        <div className="space-y-4 pt-6 border-t border-white/[0.08]">
+        <div className="space-y-4 pt-6 border-t border-[var(--border)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center space-x-2.5">
-              <History className="w-5 h-5 text-indigo-400" />
-              <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">Your Past Test Runs</h2>
+            <div className="flex items-center gap-2">
+              <History className="w-4 h-4 text-[var(--text-2)]" strokeWidth={1.5} />
+              <h2 className="text-[18px] font-semibold text-[var(--text-1)]">Your Past Test Runs</h2>
             </div>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => loadHistory()}
               disabled={loadingHistory}
-              className="text-xs font-semibold text-zinc-400 hover:text-indigo-300 flex items-center gap-1.5 min-h-[44px] px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg"
+              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} strokeWidth={1.5} />}
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
-              <span>Refresh History</span>
-            </button>
+              Refresh History
+            </Button>
           </div>
 
-          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl overflow-hidden">
+          <div className="bg-[var(--surface-1)] border border-[var(--border)] rounded-[6px] overflow-hidden">
             {historyRuns.length === 0 ? (
-              <div className="p-8 text-center space-y-3">
-                <History className="w-8 h-8 text-zinc-600 mx-auto" />
-                <div className="text-sm font-semibold text-zinc-300">No test runs recorded in this session yet</div>
-                <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                  Run a sample file or paste custom code above. Your test runs and shareable links will be saved here automatically!
+              <div className="p-8 text-center space-y-2">
+                <History className="w-7 h-7 text-[var(--text-3)] mx-auto" strokeWidth={1.5} />
+                <div className="text-[14px] font-semibold text-[var(--text-1)]">No test runs recorded in this session yet</div>
+                <p className="text-[13px] text-[var(--text-2)] max-w-md mx-auto">
+                  Run a sample file or paste custom code above. Shareable links will appear here.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-[var(--border)]">
                 {historyRuns.map((run) => (
                   <div
                     key={run.id}
-                    className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#18181c] transition-colors"
+                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-2)] transition-[background-color] duration-[120ms]"
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#18181c] border border-white/[0.12] text-indigo-300 uppercase">
+                        <span className="text-[12px] font-mono px-2 py-0.5 rounded-[4px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-1)] uppercase">
                           {run.input_type === 'sample' ? 'Sample File' : 'Custom Code'}
                         </span>
                         {getSeverityBadge(getTopSeverity(run.findings))}
-                        <span className="text-xs text-zinc-400 font-mono tabular-nums">
+                        <span className="text-[12px] text-[var(--text-2)] font-mono tabular-nums">
                           {run.findings.length} finding{run.findings.length === 1 ? '' : 's'}
                         </span>
                       </div>
-                      <h3 className="text-sm font-semibold text-zinc-100 hover:text-indigo-300 transition-colors truncate">
+                      <h3 className="text-[14px] font-semibold text-[var(--text-1)] hover:underline underline-offset-4 truncate">
                         <Link href={`/try/result/${run.id}`}>{run.pr_title}</Link>
                       </h3>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400 font-mono tabular-nums">
-                        <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                      <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-3)] font-mono tabular-nums">
+                        <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>{new Date(run.created_at).toLocaleString()}</span>
                         <span>•</span>
                         <span>{run.tool_calls_count} Tool Calls</span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center shrink-0">
-                      <button
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => copyHistoryLink(run.id)}
-                        className="px-3 py-2 min-h-[44px] rounded-lg bg-[#18181c] border border-white/[0.12] hover:bg-[#202026] text-zinc-200 text-xs font-semibold transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                        leftIcon={historyCopiedId === run.id ? <Check className="w-3.5 h-3.5 text-[var(--pass)]" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
                       >
-                        {historyCopiedId === run.id ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5 text-zinc-400" />
-                            <span>Copy Link</span>
-                          </>
-                        )}
-                      </button>
-                      <Link
-                        href={`/try/result/${run.id}`}
-                        className="px-3.5 py-2 min-h-[44px] rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                      >
-                        <span>View Results</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        {historyCopiedId === run.id ? 'Copied' : 'Copy Link'}
+                      </Button>
+                      <Link href={`/try/result/${run.id}`}>
+                        <Button variant="primary" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />}>
+                          View Results
+                        </Button>
                       </Link>
                     </div>
                   </div>
@@ -1096,12 +969,12 @@ export default function TryPage() {
             )}
           </div>
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="mt-auto border-t border-white/[0.08] py-6 text-center text-xs text-zinc-400 font-mono">
-        DevGuard AI • Autonomous PR Review &amp; Security Agent • Built with Next.js 15, Groq, Gemini &amp; Supabase
-      </footer>
-    </div>
+        <footer className="pt-6 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-4 text-[12px] text-[var(--text-3)] font-mono">
+          <FooterLockup />
+          <span>Deterministic AST, OSV.dev, and Invariant Analysis</span>
+        </footer>
+      </div>
+    </AppShell>
   );
 }

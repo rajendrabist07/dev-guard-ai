@@ -1,5 +1,10 @@
 import React from 'react';
-import { ShieldAlert, AlertTriangle, Info, CheckCircle2 } from 'lucide-react';
+import {
+  SeverityCriticalIcon,
+  SeverityWarningIcon,
+  SeverityInfoIcon,
+  SeverityPassIcon,
+} from '@/components/icons/SeverityIcons';
 
 export type SeverityType = 'critical' | 'warning' | 'info' | 'clean' | 'none';
 
@@ -18,39 +23,39 @@ export function SeverityBadge({
     case 'critical':
       return (
         <span
-          className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold font-mono tracking-wider bg-rose-500/15 border border-rose-500/40 text-rose-300 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[12px] font-medium font-mono bg-[var(--critical-bg)] border border-[var(--critical-border)] text-[var(--critical-text)] whitespace-nowrap ${className}`}
         >
-          {showIcon && <ShieldAlert className="w-3.5 h-3.5 mr-1.5 text-rose-400 shrink-0" aria-hidden="true" />}
-          CRITICAL
+          {showIcon && <SeverityCriticalIcon size={14} className="text-[var(--critical)]" />}
+          <span>CRITICAL</span>
         </span>
       );
     case 'warning':
       return (
         <span
-          className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold font-mono tracking-wider bg-amber-500/15 border border-amber-500/40 text-amber-300 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[12px] font-medium font-mono bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning-text)] whitespace-nowrap ${className}`}
         >
-          {showIcon && <AlertTriangle className="w-3.5 h-3.5 mr-1.5 text-amber-400 shrink-0" aria-hidden="true" />}
-          WARNING
+          {showIcon && <SeverityWarningIcon size={14} className="text-[var(--warning)]" />}
+          <span>WARNING</span>
         </span>
       );
     case 'clean':
     case 'none':
       return (
         <span
-          className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold font-mono tracking-wider bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[12px] font-medium font-mono bg-[var(--pass-bg)] border border-[var(--pass-border)] text-[var(--pass-text)] whitespace-nowrap ${className}`}
         >
-          {showIcon && <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400 shrink-0" aria-hidden="true" />}
-          PASSED
+          {showIcon && <SeverityPassIcon size={14} className="text-[var(--pass)]" />}
+          <span>PASS</span>
         </span>
       );
     case 'info':
     default:
       return (
         <span
-          className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold font-mono tracking-wider bg-sky-500/15 border border-sky-500/40 text-sky-300 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[12px] font-medium font-mono bg-[var(--info-bg)] border border-[var(--info-border)] text-[var(--info-text)] whitespace-nowrap ${className}`}
         >
-          {showIcon && <Info className="w-3.5 h-3.5 mr-1.5 text-sky-400 shrink-0" aria-hidden="true" />}
-          INFO
+          {showIcon && <SeverityInfoIcon size={14} className="text-[var(--info)]" />}
+          <span>INFO</span>
         </span>
       );
   }

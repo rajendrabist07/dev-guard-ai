@@ -1,97 +1,96 @@
 import React from 'react';
+import { Check, Loader2, AlertCircle } from 'lucide-react';
+
+export type StepStatus = 'pending' | 'in_progress' | 'completed' | 'failed';
 
 export interface StepItem {
   id: string;
   label: string;
   description?: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  status: StepStatus;
   durationMs?: number;
 }
 
-interface StepperProps {
+export function Stepper({
+  steps,
+  orientation = 'horizontal',
+  className = '',
+}: {
   steps: StepItem[];
   orientation?: 'horizontal' | 'vertical';
   className?: string;
-}
-
-export function Stepper({ steps, orientation = 'horizontal', className = '' }: StepperProps) {
+}) {
   return (
-    <nav aria-label="Progress" className={className}>
+    <nav aria-label="Progress" className={`w-full ${className}`}>
       <ol
-        className={
-          orientation === 'horizontal'
-            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full py-1'
-            : 'flex flex-col space-y-4'
-        }
+        className={`flex ${
+          orientation === 'vertical'
+            ? 'flex-col gap-3'
+            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'
+        }`}
       >
-        {steps.map((step, idx) => {
+        {steps.map((step, index) => {
           const isCompleted = step.status === 'completed';
-          const isInProgress = step.status === 'in_progress';
+          const isActive = step.status === 'in_progress';
           const isFailed = step.status === 'failed';
 
           return (
             <li
               key={step.id}
-              className={`flex items-start gap-3 rounded-lg border p-3 transition-colors ${
-                isInProgress
-                  ? 'border-indigo-400/40 bg-indigo-500/[0.08]'
+              aria-current={isActive ? 'step' : undefined}
+              className={`flex items-start gap-3 p-3.5 rounded-[4px] border transition-[border-color,background-color] duration-[120ms] ease-out min-w-0 ${
+                isActive
+                  ? 'bg-[var(--surface-2)] border-[var(--border-strong)]'
                   : isCompleted
-                  ? 'border-emerald-500/25 bg-emerald-500/[0.05]'
+                  ? 'bg-[var(--surface-1)] border-[var(--pass-border)]'
                   : isFailed
-                  ? 'border-rose-500/30 bg-rose-500/[0.06]'
-                  : 'border-white/[0.08] bg-[#18181c]/60'
+                  ? 'bg-[var(--critical-bg)] border-[var(--critical-border)]'
+                  : 'bg-[var(--surface-1)] border-[var(--border)]'
               }`}
-              aria-current={isInProgress ? 'step' : undefined}
             >
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-mono font-semibold tabular-nums ${
+              <div
+                className={`w-7 h-7 rounded-[4px] flex items-center justify-center shrink-0 text-[12px] font-mono font-medium border tabular-nums ${
                   isCompleted
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : isInProgress
-                    ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/50'
+                    ? 'bg-[var(--pass-bg)] border-[var(--pass-border)] text-[var(--pass-text)]'
+                    : isActive
+                    ? 'bg-[var(--text-1)] border-[var(--text-1)] text-[var(--text-inverse)]'
                     : isFailed
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                    : 'bg-[#202026] text-zinc-400 border border-white/[0.08]'
+                    ? 'bg-[var(--critical-bg)] border-[var(--critical-border)] text-[var(--critical-text)]'
+                    : 'bg-[var(--surface-2)] border-[var(--border)] text-[var(--text-3)]'
                 }`}
-                aria-hidden="true"
               >
                 {isCompleted ? (
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                 ) : isFailed ? (
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                ) : isActive ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} aria-hidden="true" />
                 ) : (
-                  idx + 1
+                  index + 1
                 )}
-              </span>
+              </div>
 
-              <div className="flex flex-col min-w-0">
-                <span
-                  className={`text-sm font-medium leading-snug ${
-                    isInProgress
-                      ? 'text-indigo-200 font-semibold'
-                      : isCompleted
-                      ? 'text-zinc-100'
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`text-[13px] font-semibold leading-snug ${
+                    isActive || isCompleted
+                      ? 'text-[var(--text-1)]'
                       : isFailed
-                      ? 'text-rose-300'
-                      : 'text-zinc-400'
+                      ? 'text-[var(--critical-text)]'
+                      : 'text-[var(--text-2)]'
                   }`}
                 >
                   {step.label}
-                  <span className="sr-only">
-                    {isCompleted ? ' (Completed)' : isInProgress ? ' (In progress)' : isFailed ? ' (Failed)' : ' (Pending)'}
-                  </span>
-                </span>
+                </p>
                 {step.description && (
-                  <span className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{step.description}</span>
+                  <p className="text-[12px] text-[var(--text-3)] mt-0.5 leading-snug">
+                    {step.description}
+                  </p>
                 )}
-                {step.durationMs !== undefined && step.durationMs > 0 && (
-                  <span className="text-xs font-mono tabular-nums text-zinc-400 mt-1">
-                    {step.durationMs > 1000 ? `${(step.durationMs / 1000).toFixed(1)}s` : `${step.durationMs}ms`}
-                  </span>
+                {step.durationMs !== undefined && (
+                  <p className="text-[12px] font-mono text-[var(--text-3)] mt-0.5 tabular-nums">
+                    {step.durationMs}ms
+                  </p>
                 )}
               </div>
             </li>

@@ -1,7 +1,13 @@
 'use client';
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle2, AlertTriangle, XCircle, Info, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import {
+  SeverityCriticalIcon,
+  SeverityWarningIcon,
+  SeverityInfoIcon,
+  SeverityPassIcon,
+} from '@/components/icons/SeverityIcons';
 
 export type ToastType = 'success' | 'warning' | 'error' | 'info';
 
@@ -55,20 +61,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => {
           const config = {
             success: {
-              icon: <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />,
-              border: 'border-emerald-500/30 bg-[#111114]',
+              icon: <SeverityPassIcon size={18} className="text-[var(--pass)]" />,
+              border: 'border-[var(--pass-border)] bg-[var(--surface-1)]',
             },
             warning: {
-              icon: <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />,
-              border: 'border-amber-500/30 bg-[#111114]',
+              icon: <SeverityWarningIcon size={18} className="text-[var(--warning)]" />,
+              border: 'border-[var(--warning-border)] bg-[var(--surface-1)]',
             },
             error: {
-              icon: <XCircle className="w-5 h-5 text-rose-400 shrink-0" />,
-              border: 'border-rose-500/30 bg-[#111114]',
+              icon: <SeverityCriticalIcon size={18} className="text-[var(--critical)]" />,
+              border: 'border-[var(--critical-border)] bg-[var(--surface-1)]',
             },
             info: {
-              icon: <Info className="w-5 h-5 text-sky-400 shrink-0" />,
-              border: 'border-sky-500/30 bg-[#111114]',
+              icon: <SeverityInfoIcon size={18} className="text-[var(--info)]" />,
+              border: 'border-[var(--info-border)] bg-[var(--surface-1)]',
             },
           }[t.type];
 
@@ -76,19 +82,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className={`pointer-events-auto p-4 rounded-xl border ${config.border} shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150`}
+              className={`pointer-events-auto p-3.5 rounded-[6px] border ${config.border} shadow-[var(--shadow-popover)] flex items-start gap-3`}
             >
               {config.icon}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-zinc-100">{t.title}</p>
-                {t.message && <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{t.message}</p>}
+                <p className="text-[13px] font-semibold text-[var(--text-1)]">{t.title}</p>
+                {t.message && <p className="text-[12px] text-[var(--text-2)] mt-0.5 leading-relaxed">{t.message}</p>}
               </div>
               <button
+                type="button"
                 onClick={() => removeToast(t.id)}
                 aria-label="Dismiss notification"
-                className="min-h-[44px] min-w-[44px] -m-2 inline-flex items-center justify-center text-zinc-400 hover:text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg"
+                className="min-h-[44px] min-w-[44px] -m-2 inline-flex items-center justify-center text-[var(--text-2)] hover:text-[var(--text-1)] rounded-[4px]"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
           );
@@ -99,16 +106,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useToast() {
-  const context = useContext(ToastContext);
-  if (!context) {
-    // Return dummy fallback if used outside provider
-    return {
-      toast: () => {},
-      success: () => {},
-      error: () => {},
-      warning: () => {},
-      info: () => {},
-    };
+  const ctx = useContext(ToastContext);
+  if (!ctx) {
+    throw new Error('useToast must be used within a ToastProvider');
   }
-  return context;
+  return ctx;
 }

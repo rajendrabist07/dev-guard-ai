@@ -1,52 +1,35 @@
 import React from 'react';
 
-export type BadgeVariant =
-  | 'emerald'
-  | 'blue'
-  | 'amber'
-  | 'rose'
-  | 'slate'
-  | 'purple'
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'outline';
-
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: BadgeVariant;
+  variant?: 'default' | 'outline' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
   size?: 'sm' | 'md';
 }
 
 export function Badge({
-  children,
-  variant = 'slate',
-  size = 'md',
   className = '',
+  variant = 'default',
+  size = 'sm',
+  children,
   ...props
 }: BadgeProps) {
-  const variantClasses: Record<BadgeVariant, string> = {
-    emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    success: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    blue: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    info: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    warning: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    danger: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    slate: 'bg-[#18181c] text-zinc-300 border-white/[0.10]',
-    outline: 'bg-transparent text-zinc-300 border-white/[0.12] hover:border-white/[0.20]',
-    purple: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30',
+  const sizeStyles = {
+    sm: 'px-2 py-0.5 text-[12px]',
+    md: 'px-2.5 py-1 text-[12px]',
   };
 
-  const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5 rounded-md font-medium font-mono',
-    md: 'text-xs px-2.5 py-1 rounded-md font-semibold font-mono',
+  const variantStyles = {
+    default: 'bg-[var(--surface-2)] text-[var(--text-1)] border-[var(--border-strong)]',
+    neutral: 'bg-[var(--neutral-bg)] text-[var(--neutral-text)] border-[var(--neutral-border)]',
+    outline: 'bg-transparent text-[var(--text-2)] border-[var(--border-strong)]',
+    success: 'bg-[var(--pass-bg)] text-[var(--pass-text)] border-[var(--pass-border)]',
+    warning: 'bg-[var(--warning-bg)] text-[var(--warning-text)] border-[var(--warning-border)]',
+    danger: 'bg-[var(--critical-bg)] text-[var(--critical-text)] border-[var(--critical-border)]',
+    info: 'bg-[var(--info-bg)] text-[var(--info-text)] border-[var(--info-border)]',
   };
 
   return (
     <span
-      className={`inline-flex items-center border tracking-wide select-none ${sizeClasses[size]} ${variantClasses[variant]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[4px] border font-mono font-medium leading-none whitespace-nowrap ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
       {...props}
     >
       {children}
