@@ -230,6 +230,7 @@ export interface DashboardSyncStatus {
   repoCount: number;
   lastSyncedAt: string;
   hint?: string;
+  errorCode?: string;
 }
 
 export interface DashboardData {

@@ -206,7 +206,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <AppShell maxWidth="1600">
+    <AppShell maxWidth="1440">
       <div className="space-y-8">
         {/* Top Header Banner */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-[var(--surface-1)] border border-[var(--border)] p-5 rounded-[6px]">
@@ -449,17 +449,31 @@ export default function DashboardPage() {
 
               {syncStatus && (
                 <div
-                  className={`max-w-xl mx-auto rounded-[4px] border px-4 py-3 text-left text-[12px] space-y-1 ${
-                    syncStatus.state === 'missing_app_credentials' || syncStatus.state === 'github_api_error'
+                  className={`max-w-xl mx-auto rounded-[4px] border px-4 py-3 text-left text-[12px] space-y-2 ${
+                    syncStatus.state === 'database_error'
+                      ? 'border-[var(--critical-border)] bg-[var(--critical-bg)] text-[var(--critical-text)]'
+                      : syncStatus.state === 'missing_app_credentials' || syncStatus.state === 'github_api_error'
                       ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning-text)]'
                       : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-semibold">
-                    <SeverityWarningIcon size={14} className="text-[var(--warning)]" />
-                    <span>Sync Diagnostics ({syncStatus.state.replace(/_/g, ' ')})</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                    <span className="inline-flex items-center gap-2">
+                      <SeverityWarningIcon size={14} className={syncStatus.state === 'database_error' ? 'text-[var(--critical)]' : 'text-[var(--warning)]'} />
+                      <span>Sync Diagnostics: {syncStatus.state.replace(/_/g, ' ')}</span>
+                    </span>
+                    {syncStatus.errorCode && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-[2px] border border-current/25">
+                        {syncStatus.errorCode}
+                      </span>
+                    )}
                   </div>
                   {syncStatus.hint && <p className="leading-relaxed">{syncStatus.hint}</p>}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono opacity-85 pt-1 border-t border-current/15 tabular-nums">
+                    <span>Installations: {syncStatus.installationCount}</span>
+                    <span>Repos: {syncStatus.repoCount}</span>
+                    <span>Checked: {new Date(syncStatus.lastSyncedAt).toLocaleTimeString()}</span>
+                  </div>
                 </div>
               )}
 

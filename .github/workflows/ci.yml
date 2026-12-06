@@ -42,8 +42,11 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Reject pictographic characters in shipped text and source
-        run: npm run no-emoji
+      - name: Reject pictographic characters, dummy fixtures, and low-contrast tokens
+        run: |
+          npm run no-emoji
+          npm run no-dummy
+          npm run contrast
 
       - name: Typecheck
         run: npm run typecheck
@@ -259,7 +262,10 @@ jobs:
           NEXT_PUBLIC_GITHUB_APP_INSTALL_URL: 'https://github.com/apps/devguard-agent/installations/new'
 
       - name: Run Playwright Tests (Desktop + Mobile)
-        run: npx playwright test
+        run: npx playwright test --workers=2
+        env:
+          NEXT_PUBLIC_SITE_URL: 'https://dev-guard-ai.vercel.app'
+          NEXT_PUBLIC_GITHUB_APP_INSTALL_URL: 'https://github.com/apps/devguard-agent/installations/new'
 
       - name: Upload Playwright Report
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1

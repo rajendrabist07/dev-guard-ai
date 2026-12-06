@@ -59,12 +59,18 @@ export function getSupabaseAdmin() {
 export class DatabasePersistenceError extends Error {
   readonly operation: string;
   readonly databaseCode?: string;
+  readonly databaseMessage?: string;
 
-  constructor(operation: string, cause: { code?: string; message?: string } | null | undefined) {
-    super(`Supabase could not persist ${operation}.`);
+  constructor(
+    operation: string,
+    cause: { code?: string; message?: string; details?: string; hint?: string } | null | undefined
+  ) {
+    const detail = cause?.message ? ` (${cause.code ? `${cause.code}: ` : ''}${cause.message})` : '';
+    super(`Supabase could not persist ${operation}.${detail}`);
     this.name = 'DatabasePersistenceError';
     this.operation = operation;
     this.databaseCode = cause?.code;
+    this.databaseMessage = cause?.message;
   }
 }
 
@@ -135,12 +141,12 @@ export { getGitHubAppInstallUrl };
 
 export async function getRepos(accessibleRepoIds?: string[]): Promise<Repo[]> {
   try {
+    const validIds = accessibleRepoIds ? accessibleRepoIds.filter((id) => UUID_PATTERN.test(id)) : undefined;
+    if (validIds && validIds.length === 0) return [];
     const db = requireSupabaseAdmin();
     let query = db.from('repos').select('*').order('created_at', { ascending: false });
-    if (accessibleRepoIds && accessibleRepoIds.length > 0) {
-      query = query.in('id', accessibleRepoIds);
-    } else if (accessibleRepoIds && accessibleRepoIds.length === 0) {
-      return [];
+    if (validIds) {
+      query = query.in('id', validIds);
     }
 
     const { data, error } = await query;
@@ -160,6 +166,8 @@ export async function getReviewRuns(
   limit = 100
 ): Promise<DisplayReviewRun[]> {
   try {
+    const validIds = accessibleRepoIds ? accessibleRepoIds.filter((id) => UUID_PATTERN.test(id)) : undefined;
+    if (validIds && validIds.length === 0) return [];
     const db = requireSupabaseAdmin();
     let query = db
       .from('review_runs')
@@ -167,10 +175,8 @@ export async function getReviewRuns(
       .order('created_at', { ascending: false })
       .limit(limit);
 
-    if (accessibleRepoIds && accessibleRepoIds.length > 0) {
-      query = query.in('repo_id', accessibleRepoIds);
-    } else if (accessibleRepoIds && accessibleRepoIds.length === 0) {
-      return [];
+    if (validIds) {
+      query = query.in('repo_id', validIds);
     }
 
     const { data, error } = await query;
@@ -191,6 +197,8 @@ export async function getPaginatedReviewRuns(
 ): Promise<PaginatedResult<DisplayReviewRun>> {
   const limit = Math.min(Math.max(pagination.limit ?? 20, 1), 100);
   try {
+    const validIds = accessibleRepoIds ? accessibleRepoIds.filter((id) => UUID_PATTERN.test(id)) : undefined;
+    if (validIds && validIds.length === 0) return { items: [], nextCursor: null, hasMore: false };
     const db = requireSupabaseAdmin();
     let query = db
       .from('review_runs')
@@ -198,10 +206,8 @@ export async function getPaginatedReviewRuns(
       .order('created_at', { ascending: false })
       .limit(limit + 1);
 
-    if (accessibleRepoIds && accessibleRepoIds.length > 0) {
-      query = query.in('repo_id', accessibleRepoIds);
-    } else if (accessibleRepoIds && accessibleRepoIds.length === 0) {
-      return { items: [], nextCursor: null, hasMore: false };
+    if (validIds) {
+      query = query.in('repo_id', validIds);
     }
 
     if (pagination.cursor) {
@@ -232,6 +238,8 @@ export async function getFindings(
   limit = 200
 ): Promise<Finding[]> {
   try {
+    const validIds = accessibleRunIds ? accessibleRunIds.filter((id) => UUID_PATTERN.test(id)) : undefined;
+    if (validIds && validIds.length === 0) return [];
     const db = requireSupabaseAdmin();
     let query = db
       .from('findings')
@@ -239,10 +247,8 @@ export async function getFindings(
       .order('created_at', { ascending: false })
       .limit(limit);
 
-    if (accessibleRunIds && accessibleRunIds.length > 0) {
-      query = query.in('review_run_id', accessibleRunIds);
-    } else if (accessibleRunIds && accessibleRunIds.length === 0) {
-      return [];
+    if (validIds) {
+      query = query.in('review_run_id', validIds);
     }
 
     const { data, error } = await query;
@@ -263,6 +269,8 @@ export async function getPaginatedFindings(
 ): Promise<PaginatedResult<Finding>> {
   const limit = Math.min(Math.max(pagination.limit ?? 50, 1), 200);
   try {
+    const validIds = accessibleRunIds ? accessibleRunIds.filter((id) => UUID_PATTERN.test(id)) : undefined;
+    if (validIds && validIds.length === 0) return { items: [], nextCursor: null, hasMore: false };
     const db = requireSupabaseAdmin();
     let query = db
       .from('findings')
@@ -270,10 +278,8 @@ export async function getPaginatedFindings(
       .order('created_at', { ascending: false })
       .limit(limit + 1);
 
-    if (accessibleRunIds && accessibleRunIds.length > 0) {
-      query = query.in('review_run_id', accessibleRunIds);
-    } else if (accessibleRunIds && accessibleRunIds.length === 0) {
-      return { items: [], nextCursor: null, hasMore: false };
+    if (validIds) {
+      query = query.in('review_run_id', validIds);
     }
 
     if (pagination.cursor) {
@@ -1397,6 +1403,7 @@ export async function updateInstallationStatus(
 
 export async function upsertRepoForInstallation(input: {
   githubInstallationId: string;
+  installationUuid?: string;
   accountLogin: string;
   fullName: string;
   githubRepoId?: number;
@@ -1406,14 +1413,18 @@ export async function upsertRepoForInstallation(input: {
   const isActive = input.isActive ?? true;
   const db = getSupabaseAdmin();
   if (db) {
-    const inst = await upsertInstallation({
-      githubInstallationId: input.githubInstallationId,
-      accountLogin: input.accountLogin,
-    });
-    assertDatabaseUuid(inst.id, 'repository installation reference');
+    let instId = input.installationUuid && UUID_PATTERN.test(input.installationUuid) ? input.installationUuid : '';
+    if (!instId) {
+      const inst = await upsertInstallation({
+        githubInstallationId: input.githubInstallationId,
+        accountLogin: input.accountLogin,
+      });
+      instId = inst.id;
+    }
+    assertDatabaseUuid(instId, 'repository installation reference');
 
     const values = {
-      installation_id: inst.id,
+      installation_id: instId,
       full_name: input.fullName,
       github_repo_id: input.githubRepoId ?? null,
       default_branch: input.defaultBranch ?? 'main',
@@ -1431,7 +1442,7 @@ export async function upsertRepoForInstallation(input: {
         .from('repos')
         .upsert(
           {
-            installation_id: inst.id,
+            installation_id: instId,
             full_name: input.fullName,
             is_active: isActive,
           },

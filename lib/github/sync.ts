@@ -23,7 +23,8 @@ function getAppCredentials(): { appId: string; privateKey: string } | null {
  */
 export async function syncInstallationReposById(
   installationId: number,
-  accountLogin: string
+  accountLogin: string,
+  installationUuid?: string
 ): Promise<{ repoIds: string[]; count: number }> {
   const octokit = await getOctokitClient(installationId);
   const repoIds: string[] = [];
@@ -39,6 +40,7 @@ export async function syncInstallationReposById(
       if (!r.full_name) continue;
       const stored = await upsertRepoForInstallation({
         githubInstallationId: String(installationId),
+        installationUuid,
         accountLogin: r.owner?.login || accountLogin,
         fullName: r.full_name,
         githubRepoId: r.id,
@@ -129,14 +131,14 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
         if (!acctLogin || acctLogin.toLowerCase() !== targetLogin) continue;
 
         matchedInstallations += 1;
-        await upsertInstallation({
+        const storedInst = await upsertInstallation({
           githubInstallationId: String(inst.id),
           accountLogin: acctLogin,
           status: inst.suspended_at ? 'suspended' : 'active',
         });
         syncedInstallations += 1;
 
-        const { repoIds } = await syncInstallationReposById(inst.id, acctLogin);
+        const { repoIds } = await syncInstallationReposById(inst.id, acctLogin, storedInst.id);
         allRepoIds.push(...repoIds);
       }
 
@@ -186,6 +188,10 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
       databaseOperation: err instanceof DatabasePersistenceError ? err.operation : undefined,
     });
     const isDatabaseError = err instanceof DatabasePersistenceError;
+    const dbDetail =
+      isDatabaseError && err.databaseMessage
+        ? ` (${err.databaseCode ? `${err.databaseCode}: ` : ''}${err.databaseMessage})`
+        : '';
     return {
       syncedInstallations: 0,
       syncedRepos: 0,
@@ -195,8 +201,9 @@ export async function syncGitHubInstallationsForUser(githubLogin: string): Promi
         installationCount: isDatabaseError ? matchedInstallations : 0,
         repoCount: 0,
         lastSyncedAt: nowIso,
+        errorCode: isDatabaseError ? err.databaseCode : undefined,
         hint: isDatabaseError
-          ? 'GitHub access was confirmed, but Supabase did not persist the installation or repositories. Check the service-role key, schema migrations, and database grants.'
+          ? `GitHub access was confirmed, but Supabase did not persist the ${err.operation}${dbDetail}. Run migration 0006_consolidate_sync_and_rls.sql and verify SUPABASE_SERVICE_ROLE_KEY.`
           : 'Could not reach GitHub App API. Verify GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY formatting on the server.',
       },
     };
