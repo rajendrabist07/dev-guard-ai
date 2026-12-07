@@ -98,6 +98,28 @@ create table if not exists review_runs (
   constraint unique_repo_pr_commit unique (repo_id, pr_number, commit_sha)
 );
 
+alter table review_runs
+  add column if not exists error_code text,
+  add column if not exists attempt int not null default 1,
+  add column if not exists correlation_id text,
+  add column if not exists is_simulation boolean not null default false,
+  add column if not exists provider_used text,
+  add column if not exists fallback_reason text,
+  add column if not exists total_chunks int not null default 0,
+  add column if not exists completed_chunks int not null default 0,
+  add column if not exists failed_chunks int not null default 0,
+  add column if not exists analyzed_files jsonb not null default '[]'::jsonb,
+  add column if not exists skipped_files jsonb not null default '[]'::jsonb,
+  add column if not exists suppressed_count int not null default 0,
+  add column if not exists reducer_claimed_at timestamptz,
+  add column if not exists started_at timestamptz,
+  add column if not exists finished_at timestamptz,
+  add column if not exists completed_at timestamptz;
+
+alter table review_runs drop constraint if exists review_runs_status_check;
+alter table review_runs add constraint review_runs_status_check
+  check (status in ('queued', 'running', 'completed', 'completed_partial', 'failed', 'timed_out', 'cancelled', 'pending'));
+
 create index if not exists idx_review_runs_repo_id on review_runs(repo_id);
 create index if not exists idx_review_runs_status_created on review_runs(status, created_at desc);
 
@@ -114,6 +136,10 @@ create table if not exists findings (
   rule_id text,
   created_at timestamptz not null default now()
 );
+
+alter table findings
+  add column if not exists fingerprint text,
+  add column if not exists rule_id text;
 
 create index if not exists idx_findings_review_run_id on findings(review_run_id);
 create index if not exists idx_findings_fingerprint on findings(fingerprint);
@@ -137,6 +163,12 @@ create table if not exists try_runs (
   expires_at timestamptz not null default (now() + interval '30 days'),
   created_at timestamptz not null default now()
 );
+
+alter table try_runs
+  add column if not exists is_public boolean not null default true,
+  add column if not exists input_hash text,
+  add column if not exists ip_hash text,
+  add column if not exists expires_at timestamptz not null default (now() + interval '30 days');
 
 create table if not exists webhook_deliveries (
   id uuid primary key default gen_random_uuid(),

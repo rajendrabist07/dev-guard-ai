@@ -61,5 +61,9 @@ describe('Phase 1 & 3: UUID Query Guards, Error Diagnostics & Consolidated Migra
     expect(sql).toContain('idx_repos_unique_installation_full_name');
     expect(sql).toContain('grant all on all tables in schema public to service_role');
     expect(sql).toContain('force row level security');
+    expect(sql).toContain('add column if not exists is_public boolean not null default true');
+    expect(sql.indexOf('add column if not exists is_public')).toBeLessThan(
+      sql.indexOf('create policy "Public can view unexpired public try runs"')
+    );
   });
 });

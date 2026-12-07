@@ -37,7 +37,39 @@ const supabaseServiceKey =
 
 export const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
 
-export const supabaseAdmin = supabaseUrl && supabaseServiceKey ? createClient(supabaseUrl, supabaseServiceKey) : null;
+let cachedAdminClient: ReturnType<typeof createAdminClientIfConfigured> = null;
+
+function createAdminClientIfConfigured() {
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+  const anon = (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
+  const serviceKey = (
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ''
+  ).trim();
+
+  if (!url || !serviceKey) return null;
+  if (anon && serviceKey === anon) {
+    console.error('Supabase admin client misconfigured: service-role key matches anon key.');
+    return null;
+  }
+
+  return createClient(url, serviceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+export const supabaseAdmin = supabaseUrl && supabaseServiceKey ? createAdminClientIfConfigured() : null;
 
 // Test override client
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -53,7 +85,11 @@ export const inMemorySimulations = new Map<string, { run: DisplayReviewRun; find
 export const inMemoryTryRuns = new Map<string, TryRun>();
 
 export function getSupabaseAdmin() {
-  return customAdminClient || supabaseAdmin;
+  if (customAdminClient) return customAdminClient;
+  if (!cachedAdminClient) {
+    cachedAdminClient = createAdminClientIfConfigured();
+  }
+  return cachedAdminClient;
 }
 
 export class DatabasePersistenceError extends Error {
