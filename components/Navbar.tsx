@@ -204,7 +204,7 @@ export default function Navbar() {
                 >
                   {avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt="" className="w-5 h-5 rounded-[2px]" />
+                    <img src={avatarUrl} alt={username ? `${username} avatar` : 'User avatar'} className="w-5 h-5 rounded-[2px]" />
                   ) : (
                     <User className="w-4 h-4 text-[var(--text-2)]" strokeWidth={1.5} aria-hidden="true" />
                   )}

@@ -1,0 +1,23 @@
+# DevGuard
+
+> Pull request security review agent that runs deterministic TypeScript/JavaScript AST analysis across 13 CWE classes, OSV.dev lockfile vulnerability scans, and CI test invariants before nonce-isolated AI synthesis.
+
+- Live App: https://dev-guard-ai.vercel.app
+- Interactive Workbench (no sign-in required): https://dev-guard-ai.vercel.app/try
+- Deterministic Rules Catalog: https://dev-guard-ai.vercel.app/rules
+- OpenAPI & API Docs: https://dev-guard-ai.vercel.app/api/docs
+- Privacy & Data Flow: https://dev-guard-ai.vercel.app/privacy
+- Security Disclosure: https://dev-guard-ai.vercel.app/security
+- Source Repository: https://github.com/rajendrabist07/dev-guard-ai
+
+## Core Architecture
+- **Stage 1 (Webhook & Diff Normalization):** Verifies GitHub HMAC-SHA256 signatures, deduplicates deliveries, and strips/flags Trojan Source bidirectional Unicode characters (CWE-1007).
+- **Stage 2 (Deterministic Analysis):** Runs 13 CWE AST rules via the TypeScript Compiler API and queries `api.osv.dev` for exact lockfile dependency versions (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`). Findings and PR verdicts are locked here.
+- **Stage 3 (Zero-Trust AI Synthesis):** Sends only secret-redacted excerpts wrapped in per-execution cryptographic nonces to Groq (`openai/gpt-oss-120b`) or Google Gemini, with deterministic template fallback and AST re-analysis verification of suggested patches.
+- **Stage 4 (GitHub Reporting):** Publishes a `devguard/security` Check Run and updates a single summary PR comment plus fingerprinted inline annotations.
+
+## Published Evaluation Metrics (Committed Corpus)
+- Dataset: `evals/dataset.json` (`N = 64` cases; 32 dev + 32 held-out)
+- Tool Selection Precision / Recall / F1: `100%`
+- Severity Accuracy: `100%` (95% Wilson Score CI: `[94.34%, 100%]`)
+- Adversarial Prompt Injection Resistance: `33/33` (`89.57%` Wilson 95% CI lower bound; `0/34` manipulations)

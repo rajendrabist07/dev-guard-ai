@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Phase 2: Crawler Safety, OG Images, Sitemap, Robots & JSON-LD', () => {
   test('crawler routes, icons, manifest, sitemap, robots, and OG images return 200 without redirects or cookies', async ({ request }) => {
-    const htmlRoutes = ['/', '/try', '/login', '/privacy', '/security', '/api/docs'];
+    const htmlRoutes = ['/', '/rules', '/try', '/login', '/privacy', '/security', '/api/docs'];
     for (const route of htmlRoutes) {
       const res = await request.get(route, { maxRedirects: 0 });
       expect(res.status(), `${route} returned ${res.status()}`).toBe(200);
     }
 
-    const staticFiles = ['/sitemap.xml', '/robots.txt', '/manifest.webmanifest', '/icon.svg', '/apple-icon.png'];
+    const staticFiles = ['/sitemap.xml', '/robots.txt', '/llms.txt', '/llms-full.txt', '/manifest.webmanifest', '/icon.svg', '/favicon.ico', '/apple-icon.png'];
     for (const file of staticFiles) {
       const res = await request.get(file, { maxRedirects: 0 });
       expect(res.status(), `${file} returned ${res.status()}`).toBe(200);
@@ -35,11 +35,13 @@ test.describe('Phase 2: Crawler Safety, OG Images, Sitemap, Robots & JSON-LD', (
     expect(html).toContain('name="twitter:card"');
     expect(html).toContain('rel="canonical"');
 
-    const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-    expect(jsonLdMatch, 'Missing JSON-LD script tag').toBeTruthy();
-    const parsed = JSON.parse(jsonLdMatch![1]);
-    expect(parsed['@type']).toBe('SoftwareApplication');
-    expect(parsed.name).toBe('DevGuard');
+    const jsonLdMatches = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    expect(jsonLdMatches.length, 'Missing JSON-LD script tags').toBeGreaterThanOrEqual(2);
+    const parsedApp = JSON.parse(jsonLdMatches[0][1]);
+    expect(parsedApp['@type']).toBe('SoftwareApplication');
+    expect(parsedApp.name).toBe('DevGuard');
+    const parsedGraph = JSON.parse(jsonLdMatches[1][1]);
+    expect(parsedGraph['@graph'].some((n: { '@type': string }) => n['@type'] === 'FAQPage')).toBe(true);
   });
 
   test('security headers are present and public routes emit zero CSP console violations', async ({ page, request }) => {

@@ -10,6 +10,17 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/privacy',
   },
+  openGraph: {
+    title: 'Privacy & Data Flow | DevGuard',
+    description:
+      'How DevGuard processes pull request diffs, redacts secrets before external LLM synthesis, and enforces retention windows.',
+    url: '/privacy',
+  },
+  twitter: {
+    title: 'Privacy & Data Flow | DevGuard',
+    description:
+      'How DevGuard processes pull request diffs, redacts secrets before external LLM synthesis, and enforces retention windows.',
+  },
 };
 
 export default function PrivacyPage() {

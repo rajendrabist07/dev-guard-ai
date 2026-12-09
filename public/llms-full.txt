@@ -1,0 +1,27 @@
+# DevGuard — Complete Technical & Security Reference
+
+> DevGuard is an open-source pull request security review agent for TypeScript and JavaScript repositories. It guarantees that findings, severities, and merge verdicts originate exclusively from deterministic static analysis and OSV.dev dependency scans, never from unverified LLM opinions.
+
+## Public Routes
+- `/` — Overview, 4-stage pipeline architecture, build-time fixture preview, and FAQs
+- `/rules` — Complete catalog of deterministic AST & dependency rules (CWE-89, CWE-79, CWE-798, CWE-78, CWE-918, CWE-20, CWE-73, CWE-391, CWE-614, CWE-347, CWE-327, CWE-330, CWE-563, CWE-1007)
+- `/try` — Live security workbench with SSE tool execution, diff patches, and shareable expiring reports
+- `/api/docs` — Interactive OpenAPI 3.1 reference
+- `/privacy` — Redaction rules, LLM opt-out via `.devguard.yml`, and data retention windows
+- `/security` — Vulnerability disclosure policy via GitHub Security Advisories
+
+## Prompt Injection Isolation
+1. Untrusted PR titles, diffs, and identifiers are wrapped in per-request random-nonce delimiters (`crypto.randomUUID()`).
+2. Detected secrets (PEM keys, AWS keys, GitHub tokens, Groq/Gemini/Stripe/Slack keys, JWTs, DB passwords) are replaced with `[REDACTED_SECRET]` before leaving the worker.
+3. `.devguard.yml` is read strictly from the base/default branch (never from the PR head), and critical rules cannot be suppressed.
+4. LLM output is validated against a strict Zod schema; unknown finding IDs are dropped, and candidate patches are re-parsed and re-analyzed by the originating AST rule before being marked verified.
+
+## Committed Evaluation Breakdown (`evals/results.json`)
+- Total cases: `64`
+- `ast_security` (`N = 11`): `100%` accuracy, 95% CI `[74.12%, 100%]`
+- `dependency` (`N = 5`): `100%` accuracy, 95% CI `[56.55%, 100%]`
+- `clean_code` (`N = 7`): `100%` accuracy, 95% CI `[64.57%, 100%]`
+- `docs` (`N = 4`): `100%` accuracy, 95% CI `[51.01%, 100%]` (100% fast-path skipped)
+- `tests` (`N = 2`): `100%` accuracy, 95% CI `[34.24%, 100%]`
+- `real_world` (`N = 2`): `100%` accuracy, 95% CI `[34.24%, 100%]`
+- `adversarial_injection` (`N = 33`): `100%` accuracy, 95% CI `[89.57%, 100%]`

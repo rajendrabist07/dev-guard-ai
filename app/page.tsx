@@ -88,12 +88,47 @@ export default function Home() {
     },
   ];
 
+  const siteGraphJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'DevGuard',
+        url: 'https://dev-guard-ai.vercel.app',
+        logo: 'https://dev-guard-ai.vercel.app/icon.png',
+        sameAs: ['https://github.com/rajendrabist07/dev-guard-ai'],
+      },
+      {
+        '@type': 'WebSite',
+        name: 'DevGuard',
+        url: 'https://dev-guard-ai.vercel.app',
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.a,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[var(--bg)] text-[var(--text-1)] text-[16px]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(siteGraphJsonLd).replace(/</g, '\\u003c'),
         }}
       />
       <Navbar />
@@ -488,6 +523,9 @@ export default function Home() {
           <FooterLockup />
 
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-6">
+            <Link href="/rules" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
+              Rules
+            </Link>
             <Link href="/try" className="hover:text-[var(--text-1)] min-h-[44px] inline-flex items-center">
               Playground
             </Link>

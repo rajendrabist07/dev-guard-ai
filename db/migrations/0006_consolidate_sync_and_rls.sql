@@ -33,6 +33,8 @@ begin
   end if;
 end $$;
 
+create unique index if not exists idx_installations_github_installation_id on installations(github_installation_id);
+
 create table if not exists repos (
   id uuid primary key default gen_random_uuid(),
   installation_id uuid not null references installations(id) on delete cascade,
@@ -265,6 +267,8 @@ create table if not exists audit_log (
 grant usage on schema public to anon, authenticated, service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
 revoke all on all tables in schema public from anon, authenticated;
 grant select on installations, repos, review_runs, findings, run_events, github_accounts, installation_members to authenticated;
 grant select on try_runs to anon, authenticated;
@@ -312,7 +316,7 @@ begin
   ] loop
     execute format('drop policy if exists "Service role has full access to %I" on %I;', tbl, tbl);
     execute format(
-      'create policy "Service role has full access to %I" on %I for all using (auth.role() = ''service_role'') with check (auth.role() = ''service_role'');',
+      'create policy "Service role has full access to %I" on %I for all to service_role using (auth.role() = ''service_role'' or current_user = ''service_role'') with check (auth.role() = ''service_role'' or current_user = ''service_role'');',
       tbl, tbl
     );
   end loop;

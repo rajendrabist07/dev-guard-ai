@@ -26,6 +26,32 @@ function buildIconSvg(paddingRatio: number, size: number): Buffer {
   return Buffer.from(svg, 'utf8');
 }
 
+function buildIcoFromPngs(frames: Array<{ size: number; png: Buffer }>): Buffer {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type 1 = ICO
+  header.writeUInt16LE(frames.length, 4);
+
+  const dirEntries: Buffer[] = [];
+  let offset = 6 + frames.length * 16;
+
+  for (const frame of frames) {
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(frame.size >= 256 ? 0 : frame.size, 0);
+    entry.writeUInt8(frame.size >= 256 ? 0 : frame.size, 1);
+    entry.writeUInt8(0, 2); // color palette
+    entry.writeUInt8(0, 3); // reserved
+    entry.writeUInt16LE(1, 4); // color planes
+    entry.writeUInt16LE(32, 6); // bits per pixel
+    entry.writeUInt32LE(frame.png.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    dirEntries.push(entry);
+    offset += frame.png.length;
+  }
+
+  return Buffer.concat([header, ...dirEntries, ...frames.map((f) => f.png)]);
+}
+
 async function main() {
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
@@ -45,6 +71,17 @@ async function main() {
       .toFile(target.outPath);
     console.log(`Generated ${path.relative(ROOT, target.outPath)} (${target.size}x${target.size})`);
   }
+
+  const icoFrames = await Promise.all(
+    [16, 32].map(async (size) => {
+      const svgBuf = buildIconSvg(0.12, size);
+      const png = await sharp(svgBuf).png({ compressionLevel: 9 }).toBuffer();
+      return { size, png };
+    })
+  );
+  const icoOut = path.join(APP_DIR, 'favicon.ico');
+  fs.writeFileSync(icoOut, buildIcoFromPngs(icoFrames));
+  console.log(`Generated ${path.relative(ROOT, icoOut)} (16x16, 32x32)`);
 }
 
 main().catch((err) => {
