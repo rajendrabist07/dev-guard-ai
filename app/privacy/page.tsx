@@ -6,20 +6,24 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 export const metadata: Metadata = {
   title: 'Privacy & Data Flow',
   description:
-    'How DevGuard processes pull request diffs, redacts secrets before external LLM synthesis, isolates untrusted code with cryptographic nonces, and enforces data retention windows.',
+    'How DevGuard processes pull request diffs, redacts secrets before external LLM synthesis, isolates untrusted code with nonces, and enforces retention.',
   alternates: {
     canonical: '/privacy',
   },
   openGraph: {
+    type: 'website',
     title: 'Privacy & Data Flow | DevGuard',
     description:
       'How DevGuard processes pull request diffs, redacts secrets before external LLM synthesis, and enforces retention windows.',
     url: '/privacy',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'DevGuard privacy and data flow' }],
   },
   twitter: {
+    card: 'summary_large_image',
     title: 'Privacy & Data Flow | DevGuard',
     description:
       'How DevGuard processes pull request diffs, redacts secrets before external LLM synthesis, and enforces retention windows.',
+    images: ['/opengraph-image'],
   },
 };
 

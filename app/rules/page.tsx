@@ -14,23 +14,28 @@ import {
   StackedList,
 } from '@/components/ui';
 import { ArrowRight } from 'lucide-react';
+import { getSiteUrl } from '@/lib/site';
 
 const PAGE_TITLE = 'Deterministic Security Rules (13 CWEs + OSV)';
 const PAGE_DESCRIPTION =
-  'Complete catalog of DevGuard deterministic TypeScript/JavaScript AST security rules, CWE mappings, severities, Trojan Source (CWE-1007) detection, and OSV.dev lockfile scanning.';
+  'Catalog of DevGuard deterministic TypeScript/JavaScript AST security rules, CWE mappings, Trojan Source (CWE-1007) detection, and OSV.dev lockfile scans.';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
   description: PAGE_DESCRIPTION,
   alternates: { canonical: '/rules' },
   openGraph: {
+    type: 'website',
     title: `${PAGE_TITLE} | DevGuard`,
     description: PAGE_DESCRIPTION,
     url: '/rules',
+    images: [{ url: '/rules/opengraph-image', width: 1200, height: 630, alt: 'DevGuard deterministic CWE security rules' }],
   },
   twitter: {
+    card: 'summary_large_image',
     title: `${PAGE_TITLE} | DevGuard`,
     description: PAGE_DESCRIPTION,
+    images: ['/rules/opengraph-image'],
   },
 };
 
@@ -52,12 +57,13 @@ const RULES_CATALOG = [
 ] as const;
 
 export default function RulesPage() {
+  const siteOrigin = getSiteUrl().toString().replace(/\/$/, '');
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'DevGuard', item: 'https://dev-guard-ai.vercel.app' },
-      { '@type': 'ListItem', position: 2, name: 'Security Rules', item: 'https://dev-guard-ai.vercel.app/rules' },
+      { '@type': 'ListItem', position: 1, name: 'DevGuard', item: siteOrigin },
+      { '@type': 'ListItem', position: 2, name: 'Security Rules', item: `${siteOrigin}/rules` },
     ],
   };
 

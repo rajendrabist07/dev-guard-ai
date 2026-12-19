@@ -66,12 +66,17 @@ const nextConfig = {
             value: 'same-site',
           },
           {
-            key: 'X-Robots-Tag',
-            value: 'noindex, nofollow',
-          },
-          {
             key: 'Cache-Control',
             value: 'private, no-store, max-age=0',
+          },
+        ],
+      },
+      {
+        source: '/api/:path((?!docs$).*)',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
           },
         ],
       },

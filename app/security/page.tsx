@@ -3,12 +3,27 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { Button } from '@/components/ui/Button';
 
+const TITLE = 'Security Disclosure';
+const DESCRIPTION =
+  'Report security vulnerabilities in DevGuard privately through GitHub Security Advisories with affected component details and safe reproduction steps.';
+
 export const metadata: Metadata = {
-  title: 'Security disclosure',
-  description: 'How to report a security vulnerability in DevGuard.',
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: '/security' },
-  openGraph: { title: 'Security disclosure', description: 'How to report a security vulnerability in DevGuard.' },
-  twitter: { title: 'Security disclosure', description: 'How to report a security vulnerability in DevGuard.' },
+  openGraph: {
+    type: 'website',
+    url: '/security',
+    title: `${TITLE} | DevGuard`,
+    description: DESCRIPTION,
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'DevGuard security disclosure policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${TITLE} | DevGuard`,
+    description: DESCRIPTION,
+    images: ['/opengraph-image'],
+  },
 };
 
 export default function SecurityPage() {

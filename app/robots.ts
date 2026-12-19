@@ -1,22 +1,23 @@
 import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/site';
-
-const DISALLOW_PATHS = ['/api/', '/try/result/', '/dashboard', '/observability', '/design'];
-const ALLOW_PATHS = ['/', '/rules', '/try', '/api/docs', '/privacy', '/security', '/llms.txt', '/llms-full.txt'];
+import { CRAWLER_ALLOW_PATHS, NON_INDEXABLE_PREFIXES } from '@/lib/seo/routes';
 
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
+  const allow = [...CRAWLER_ALLOW_PATHS];
+  const disallow = [...NON_INDEXABLE_PREFIXES];
+
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ALLOW_PATHS,
-        disallow: DISALLOW_PATHS,
+        allow,
+        disallow,
       },
       {
         userAgent: ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'PerplexityBot', 'Googlebot'],
-        allow: ALLOW_PATHS,
-        disallow: DISALLOW_PATHS,
+        allow,
+        disallow,
       },
     ],
     sitemap: new URL('/sitemap.xml', siteUrl).toString(),

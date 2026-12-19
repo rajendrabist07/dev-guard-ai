@@ -14,7 +14,7 @@ export default function BadgeGeneratorSection({ repos }: BadgeGeneratorSectionPr
   const [selectedRepoId, setSelectedRepoId] = useState<string>(repos[0]?.id || 'demo');
   const [copiedType, setCopiedType] = useState<string | null>(null);
 
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://dev-guard-ai.vercel.app';
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_SITE_URL || 'https://dev-guard-ai.vercel.app');
 
   const selectedRepo = repos.find((r) => r.id === selectedRepoId);
   const repoSlug = selectedRepo ? selectedRepo.id : 'demo';

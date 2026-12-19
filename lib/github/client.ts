@@ -52,6 +52,24 @@ export function isBinaryFile(filename: string): boolean {
   return ext ? BINARY_EXTENSIONS.has(ext) : false;
 }
 
+const GENERATED_DIR_RE = /(^|\/)(dist|build|\.next|coverage|vendor|out)\//i;
+const GENERATED_EXT_RE = /\.(min\.js|min\.css|map|snap|tsbuildinfo)$/i;
+const LOCKFILE_NAME_RE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/i;
+
+/**
+ * Identifies generated/minified/build artifacts that should be skipped from PR diff analysis.
+ */
+export function isGeneratedAsset(filename: string): boolean {
+  return GENERATED_DIR_RE.test(filename) || GENERATED_EXT_RE.test(filename);
+}
+
+/**
+ * Identifies dependency lockfiles (scanned via OSV.dev manifest parser rather than raw diff lines).
+ */
+export function isLockfile(filename: string): boolean {
+  return LOCKFILE_NAME_RE.test(filename);
+}
+
 export const MAX_REVIEW_FILES = 50;
 export const MAX_PAGINATED_FILES = 500;
 export const MAX_FILE_SIZE_BYTES = 250 * 1024; // 250KB
@@ -269,9 +287,9 @@ export async function fetchPullRequestDetails(
       }
 
       const totalFilesCount = allFiles.length;
-      // Filter out deleted files and binary files, then prioritize security-sensitive paths
+      // Filter out deleted files, binary files, and generated/minified assets, then prioritize security-sensitive paths
       const nonBinaryNonDeletedFiles = prioritizePRFiles(
-        allFiles.filter((f) => f.status !== 'removed' && !isBinaryFile(f.filename))
+        allFiles.filter((f) => f.status !== 'removed' && !isBinaryFile(f.filename) && !isGeneratedAsset(f.filename))
       );
 
       const effectiveCap = Math.max(1, Math.min(maxFiles, MAX_PAGINATED_FILES));
@@ -289,6 +307,7 @@ export async function fetchPullRequestDetails(
 
       const fileNames = analyzedFilePaths;
       const diffContent = analyzedFiles
+        .filter((f) => !isLockfile(f.filename))
         .map((f) => `--- a/${f.filename}\n+++ b/${f.filename}\n${f.patch || 'No patch available'}`)
         .join('\n\n');
 
@@ -576,7 +595,7 @@ export async function postGitHubReviewComment(
       }
 
       if (options?.failedFiles && options.failedFiles.length > 0) {
-        additionalNotesSection += `\n\n> ️ **Partial Failure**: ${options.failedFiles.length} file(s) failed analysis: ${options.failedFiles.slice(0, 10).map((f) => `\`${f}\``).join(', ')}.`;
+        additionalNotesSection += `\n\n> **Partial Failure**: ${options.failedFiles.length} file(s) failed analysis: ${options.failedFiles.slice(0, 10).map((f) => `\`${f}\``).join(', ')}.`;
       }
 
       if (options?.suppressedCount && options.suppressedCount > 0) {
@@ -697,7 +716,7 @@ ${safeSummary}${additionalNotesSection}
           .slice(0, 10);
 
         for (const finding of newInlineFindings) {
-          const confidenceBadge = finding.confidence === 'high' ? ' HIGH CONFIDENCE' : '️ MEDIUM CONFIDENCE';
+          const confidenceBadge = finding.confidence === 'high' ? 'HIGH CONFIDENCE' : 'MEDIUM CONFIDENCE';
           const corroborationText =
             finding.corroboration_sources && finding.corroboration_sources.length > 1
               ? `(Corroborated by: ${finding.corroboration_sources.join(', ')})`
@@ -786,4 +805,47 @@ ${finding.suggested_fix ? `\`\`\`suggestion\n${sanitizeGitHubText(finding.sugges
       return false;
     }
   });
+}
+
+/**
+ * Fail-open Check Run updater: ensures an upstream outage or dead-letter failure
+ * completes the `devguard/security` check with conclusion `neutral` so PR merges are not stuck.
+ */
+export async function reportFailOpenCheckRun(
+  installationId: number | undefined,
+  repoFullName: string | undefined,
+  commitSha: string | undefined,
+  reason: string,
+  octokitOverride?: Octokit
+): Promise<boolean> {
+  if (!repoFullName || !commitSha) return false;
+  const [owner = '', repo = ''] = repoFullName.split('/');
+  if (!owner || !repo) return false;
+
+  try {
+    const octokit = octokitOverride || (await getOctokitClient(installationId));
+    if (!octokit.rest?.checks?.create) return false;
+
+    await octokit.rest.checks.create({
+      owner,
+      repo,
+      name: 'devguard/security',
+      head_sha: commitSha,
+      status: 'completed',
+      conclusion: 'neutral',
+      output: {
+        title: 'DevGuard Security Review (Fail-Open)',
+        summary: `Automated review could not complete (${sanitizeGitHubText(reason).slice(0, 300)}). Marked neutral so the pull request is not blocked.`,
+      },
+    });
+    return true;
+  } catch (err) {
+    logger.warn('Failed to publish fail-open check run', {
+      module: 'github-client',
+      action: 'fail-open-check',
+      repoFullName,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
 }

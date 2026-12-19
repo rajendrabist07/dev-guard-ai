@@ -4,6 +4,7 @@ import {
   getOctokitClient,
   postGitHubReviewComment,
   PullRequestDetails,
+  reportFailOpenCheckRun,
 } from '@/lib/github/client';
 import {
   completeReviewChunkAtomic,
@@ -228,6 +229,8 @@ export async function executeReviewJob(payload: ReviewJobPayload): Promise<{
       errorMessage,
       correlationId,
     });
+
+    await reportFailOpenCheckRun(installationId, repoFullName, commitSha, errorMessage);
 
     logger.error('Review job pipeline execution failed', err, {
       module: 'review-pipeline',

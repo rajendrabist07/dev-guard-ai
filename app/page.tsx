@@ -28,6 +28,7 @@ import { SeverityPassIcon, SeverityCriticalIcon } from '@/components/icons/Sever
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import GithubIcon from '@/components/icons/GithubIcon';
 import { getGitHubAppInstallUrl } from '@/lib/github/config';
+import { getSiteUrl } from '@/lib/site';
 import evalResults from '@/evals/results.json';
 
 const ALL_CWE_RULES = [
@@ -48,6 +49,7 @@ const ALL_CWE_RULES = [
 
 export default function Home() {
   const installUrl = getGitHubAppInstallUrl();
+  const siteOrigin = getSiteUrl().toString().replace(/\/$/, '');
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -55,7 +57,7 @@ export default function Home() {
     name: 'DevGuard',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Web',
-    url: 'https://dev-guard-ai.vercel.app',
+    url: siteOrigin,
     description:
       'Pull request security review agent. Executes deterministic AST analysis across 13 CWE classes, OSV.dev dependency scans, and invariant verification before zero-trust LLM synthesis.',
     featureList: [
@@ -94,14 +96,14 @@ export default function Home() {
       {
         '@type': 'Organization',
         name: 'DevGuard',
-        url: 'https://dev-guard-ai.vercel.app',
-        logo: 'https://dev-guard-ai.vercel.app/icon.png',
+        url: siteOrigin,
+        logo: `${siteOrigin}/icon.png`,
         sameAs: ['https://github.com/rajendrabist07/dev-guard-ai'],
       },
       {
         '@type': 'WebSite',
         name: 'DevGuard',
-        url: 'https://dev-guard-ai.vercel.app',
+        url: siteOrigin,
       },
       {
         '@type': 'FAQPage',

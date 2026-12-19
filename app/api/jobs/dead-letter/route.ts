@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyQStashSignature, ReviewJobPayload } from '@/lib/queue/qstash';
 import { transitionReviewRunState } from '@/lib/db/supabase';
+import { reportFailOpenCheckRun } from '@/lib/github/client';
 import { logger } from '@/lib/observability/logger';
 import { extractCorrelationId } from '@/lib/resilience/fetch-with-retry';
 
@@ -52,6 +53,13 @@ export async function POST(req: NextRequest) {
       errorMessage: `Job routed to dead-letter queue: ${failureReason}`,
       correlationId,
     });
+
+    await reportFailOpenCheckRun(
+      payload?.installationId,
+      payload?.repoFullName,
+      payload?.commitSha,
+      failureReason
+    );
 
     logger.error('Review run routed to dead-letter queue — marked as permanently failed', {
       module: 'dead-letter',

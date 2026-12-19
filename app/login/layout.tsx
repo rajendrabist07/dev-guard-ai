@@ -1,11 +1,26 @@
 import type { Metadata } from 'next';
 
+const TITLE = 'Sign in';
+const DESCRIPTION =
+  'Sign in with your GitHub account to connect repositories, monitor pull request security runs, and inspect deterministic audit findings in DevGuard.';
+
 export const metadata: Metadata = {
-  title: 'Sign in',
-  description: 'Sign in with GitHub to manage repositories and review activity in DevGuard.',
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: '/login' },
-  openGraph: { title: 'Sign in', description: 'Sign in to DevGuard with GitHub.' },
-  twitter: { title: 'Sign in', description: 'Sign in to DevGuard with GitHub.' },
+  openGraph: {
+    type: 'website',
+    url: '/login',
+    title: `${TITLE} | DevGuard`,
+    description: DESCRIPTION,
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'DevGuard pull request security review preview' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${TITLE} | DevGuard`,
+    description: DESCRIPTION,
+    images: ['/opengraph-image'],
+  },
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {
